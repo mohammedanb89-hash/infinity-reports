@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-13.6">
+<meta name="app-version" content="2026-12-13.7">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -26,6 +26,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
 .scroll{overflow-x:auto}
 [hidden]{display:none!important}
+#drvWrap.s1 fieldset.dr .f:not(.f-drv){display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -42,7 +43,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <form id="lf" autocomplete="on">
     <h1>سلفة النقل · كربلاء</h1>
     <p>سجّل دخولك باسم المستخدم وكلمة المرور.</p>
-    <p style="font-size:12px">الإصدار 2026-12-13.6</p>
+    <p style="font-size:12px">الإصدار 2026-12-13.7</p>
     <label>اسم المستخدم<input id="lu" autocomplete="username" required></label>
     <label>كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label>
     <div id="lerr" role="alert"></div>
@@ -155,7 +156,6 @@ fieldset.dr legend button{min-height:32px;padding:0 10px;font-size:13px;color:va
     <div class="f dl"><label for="due">المبلغ الباقي على الزبون</label><input id="due" inputmode="numeric" placeholder="فارغ إذا ما أكو"><small>اللي يستلمه السائق من الزبون عند التوصيل</small></div>
     <p id="stageInfo"></p>
     <div class="drivers" id="drvWrap"><div id="drvs"></div><button type="button" id="addDrv">+ إضافة سائق (لحد 3)</button></div>
-    <div class="f dl" style="grid-column:1/-1"><label id="contW" hidden style="display:flex;gap:8px;align-items:center;margin-top:10px;padding:8px 10px;border:1px dashed var(--amb);border-radius:8px"><input type="checkbox" id="cont" style="width:20px;min-height:20px"> هذا الإدخال <b>تكملة</b> لأجرة نفس الرحلة المحسوبة بسلفة سابقة (السلفة السابقة ما غطّت المبلغ). اكتب بس الباقي.</label></div>
     <div class="f" style="grid-column:1/-1"><label for="note">الملاحظات</label><textarea id="note" rows="3" style="width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);resize:vertical" placeholder="أي ملاحظة على الرحلة أو الفاتورة"></textarea></div>
     <div class="total"><div id="totTxt">الحساب النهائي لكل السواق: <b id="tot">0</b></div>
       <div class="acts"><button type="button" id="cancelEdit" hidden>إلغاء التعديل</button><button class="pri" id="save">حفظ الرحلة</button></div></div>
@@ -367,7 +367,7 @@ function kpis(){
   const C=counts();const list=scopedTrips().filter(t=>!adv||String(t.adv)===adv);const act=list.filter(t=>t.status!=='مهملة');
   let dup=0,over=0,mbad=0,pend=0,sum=0,isum=0;
   for(const t of act){sum+=t.total||0;if(C.c[t.trip]>1)dup++;const r=t.san?{p:null}:expected(t);if(r.p!=null&&(t.fare||0)>r.p)over++;const m=(t.audit||{}).meter;if(m==='bad')mbad++;else if(!t.audit&&!LIGHT(t.veh)&&t.kind!=='داخلي'&&!t.san)pend++;if(t.kind==='داخلي')isum+=t.total||0}
-  const pendN=scopedTrips().filter(t=>isPend(t)&&t.status!=='مهملة').length,apprN=act.filter(t=>!isPend(t)&&!t.approved).length;
+  const pendN=new Set(scopedTrips().filter(t=>isPend(t)&&t.status!=='مهملة').map(gid)).size,apprN=act.filter(t=>!isPend(t)&&!t.approved).length;
   const k=[[pendN?'warn':'',pendN,'فواتير بانتظار الحساب'],['',act.length,'رحلة فعّالة'+(adv?' بالسلفة '+adv:'')],['',fmt(sum),'مجموع المصروف (د.ع)'],['',fmt(isum),'منها نقل داخلي (د.ع)']];
   if(isAdmin)k.push([apprN?'warn':'',apprN,'بانتظار موافقتك'],[dup?'bad':'',dup,'رحلات بأرقام مكررة'],[over?'bad':'',over,'أجرة أعلى من المنطقة'],[mbad?'bad':'',mbad,'مترية مخالفة'],[pend?'warn':'',pend,'بانتظار تدقيق المترية']);
   $('#kpis').innerHTML=k.map(x=>`<div class="kpi ${x[0]}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span></div>`).join('');
@@ -442,7 +442,7 @@ $('#alerts').addEventListener('click',e=>{const b=e.target.closest('button');if(
   if(b.dataset.aq!=null){$('#q').value=b.dataset.aq;$('#allAdv').checked=true;$('#onlyBad').checked=false;location.hash='log';renderLog();$('#v-log').scrollIntoView({behavior:'smooth'})}});
 function renderPending(){const el=$('#pend');const P=[...new Map(scopedTrips().filter(t=>isPend(t)&&t.status!=='مهملة').map(t=>[gid(t),t])).values()].sort((a,b)=>(a.at||0)-(b.at||0));
   el.hidden=!P.length;if(!P.length){el.innerHTML='';return}
-  el.innerHTML=`<div class="ph">⏳ فواتير بانتظار الحساب (${P.length}) · اضغط «الحساب» لإضافة السواق والأجور</div><ul>`+P.map(t=>`<li><div><b>${esc(INV(t).join(' + ')||t.trip||'')}</b> · ${esc(t.cust||'')} · ${esc(t.area||'')}<small>${esc([t.date,t.lt,t.trip,isAdmin?t.ownerName:''].filter(Boolean).join(' · '))}</small></div><button type="button" class="mini pri" data-calc="${esc(t.id)}" style="min-height:38px">الحساب</button></li>`).join('')+'</ul>'}
+  el.innerHTML=`<div class="ph">⏳ فواتير بانتظار الحساب (${P.length}) · اضغط «الحساب» لإضافة وسيلة النقل والأجور</div><ul>`+P.map(t=>`<li><div><b>${esc(INV(t).join(' + ')||t.trip||'')}</b> · ${esc(t.cust||'')} · ${esc(t.area||'')}<small>${esc([t.date,t.lt,t.trip,trips.filter(x=>gid(x)===gid(t)).map(x=>x.drv).filter(Boolean).join(' + '),isAdmin?t.ownerName:''].filter(Boolean).join(' · '))}</small></div><button type="button" class="mini pri" data-calc="${esc(t.id)}" style="min-height:38px">الحساب</button></li>`).join('')+'</ul>'}
 function renderAll(){renderUsers();renderAdv();kpis();renderAlerts();renderPending();renderLog();renderRates();renderDrivers();hints()}
 
 /* ---------- entry form ---------- */
@@ -457,7 +457,7 @@ function kindFields(){const i=isIn();document.querySelectorAll('#tf .dl').forEac
    $('#w-nt').hidden=i||lu;$('#w-prep').hidden=!nt;$('#prepDate').required=nt}}
 function addDriver(v){const box=$('#drvs');if(box.children.length>=3)return;v=v||{};const f=document.createElement('fieldset');f.className='dr';if(v.id)f.dataset.id=v.id;
   f.innerHTML=`<legend><span class="lg"></span><button type="button" class="rm">حذف</button></legend>
-<div class="f"><label>السائق</label><select class="d-drv" required>${dopt()}</select><small class="d-dh"></small></div>
+<div class="f f-drv"><label>السائق</label><select class="d-drv" required>${dopt()}</select><small class="d-dh"></small></div>
 <div class="f"><label>وسيلة النقل</label><select class="d-veh" required><option value="">اختر</option><option>كيا</option><option>ستوتة</option><option>تكسي</option><option>كرين</option><option>تريلة</option></select></div>
 <div class="f w-meter"><label>المترية (م²)</label><input class="d-meter" inputmode="decimal"></div>
 <div class="f"><label>أجرة النقل</label><input class="d-fare" inputmode="numeric" required><small class="d-fh"></small></div>
@@ -473,11 +473,10 @@ function addDriver(v){const box=$('#drvs');if(box.children.length>=3)return;v=v|
 function rowsData(){return [...$('#drvs').children].map(f=>{const g=c=>f.querySelector('.d-'+c);const veh=g('veh').value,l=LIGHT(veh),sn=$('#ltype').value!==''&&!isIn();
   return {f,id:f.dataset.id||null,drv:g('drv').value,veh,meter:l||sn?null:num(g('meter').value),fare:num(g('fare').value),labor:l||sn?null:num(g('labor').value),weight:l||sn?null:num(g('weight').value),far:num(g('far').value),cart:veh==='تكسي'?num(g('cart').value):null}})}
 function hints(){kindFields();const IN=isIn();const SD=showDrv();
-  $('#drvWrap').hidden=!SD;$('#totTxt').hidden=!SD;document.querySelectorAll('fieldset.dr').forEach(f=>f.disabled=!SD);
-  $('#stageInfo').innerHTML=IN?'نقل داخلي: السائق والأجور تنكتب هسه.':SD?'<span style="color:var(--pr)">المرحلة الثانية · الحساب:</span> اكتب السواق ووسيلة النقل والأجور.':'<span style="color:var(--amb)">المرحلة الأولى · تسليم الفاتورة:</span> ثبّت بيانات الفاتورة بس. السواق والأجور تنضاف بمرحلة الحساب من قائمة «بانتظار الحساب».';
+  const S1=!SD&&!IN;$('#drvWrap').hidden=false;$('#drvWrap').classList.toggle('s1',S1);$('#totTxt').hidden=!SD;document.querySelectorAll('fieldset.dr').forEach(f=>{f.disabled=false;f.querySelectorAll('input,select').forEach(el=>{if(!el.classList.contains('d-drv'))el.disabled=S1})});
+  $('#stageInfo').innerHTML=IN?'نقل داخلي: السائق والأجور تنكتب هسه.':SD?'<span style="color:var(--pr)">المرحلة الثانية · الحساب:</span> اكتب السواق ووسيلة النقل والأجور.':'<span style="color:var(--amb)">المرحلة الأولى · تسليم الفاتورة:</span> ثبّت بيانات الفاتورة واسم السائق. وسيلة النقل والأجور تنضاف بمرحلة الحساب من قائمة «بانتظار الحساب».';
   const code=IN||$('#ltype').value!==''||noTripOn()?'':tripCode($('#trip').value);const h=$('#tripHint');
   const sameG=code&&$('#trip').value?[...new Map(trips.filter(t=>t.trip===code&&t.status!=='مهملة'&&gid(t)!==editing).map(t=>[gid(t),t])).values()]:[];
-  $('#contW').hidden=!(!IN&&sameG.length>0);
   if(sameG.length){h.className='bad';h.textContent='⚠ الرقم مسجّل سابقاً: '+sameG.map(t=>t.date+' · '+(t.cust||'')).join(' / ')}
   else if($('#trip').value&&!/^DLV-01-\d+$/.test(code)){h.className='bad';h.textContent='الرقم يجب أن يكون DLV-01 متبوعاً بأرقام'}
   else{h.className=$('#trip').value?'ok':'';h.textContent=$('#trip').value&&code?code+' غير مكرر':''}
@@ -532,13 +531,12 @@ $('#tf').addEventListener('submit',async e=>{
   if(!editing&&showDrv()&&!curAdv()){msg(isAdmin&&!viewOwner?'اختر المدخل من أعلى الصفحة أولاً.':'لا توجد سلفة مفتوحة. افتح سلفة من تبويب «السلف».',true);return}
   const IN=isIn();
   if(!IN&&!zoneOf($('#area').value)){msg('اختر المنطقة من القائمة. إذا المنطقة جديدة، ضيفها من تبويب «جدول الأجور».',true);$('#area').focus();return}
-  const SD=showDrv();const rows=SD?rowsData():[];const names=rows.map(r=>r.drv);
+  const SD=showDrv();const rows=rowsData();if(!rows.length||rows.some(r=>!r.drv)){msg('اختر اسم السائق.',true);return}const names=rows.map(r=>r.drv);
   if(rows.some(r=>(r.far||0)>MAXFAR)){msg('تعويض تنزيل المسافة البعيدة ما يتجاوز 10,000 لكل سائق.',true);return}
   if(new Set(names).size!==names.length){msg('نفس السائق مكرر بالفاتورة. اختر سائقاً مختلفاً لكل سطر.',true);return}
   const code=IN||$('#ltype').value!==''||noTripOn()?'':tripCode($('#trip').value);
-  const isCont=!IN&&!$('#contW').hidden&&$('#cont').checked;
-  const dup=!isCont&&!IN&&!!code&&trips.some(t=>t.trip===code&&t.status!=='مهملة'&&t.kind!=='داخلي'&&gid(t)!==editing);
-  const fiT=IN?[]:formInvs();const dupInv=!isCont&&fiT.length>0&&!noTripOn()&&trips.some(t=>INV(t).some(v=>fiT.includes(v))&&t.status!=='مهملة'&&gid(t)!==editing);
+  const dup=!IN&&!!code&&trips.some(t=>t.trip===code&&t.status!=='مهملة'&&t.kind!=='داخلي'&&gid(t)!==editing);
+  const fiT=IN?[]:formInvs();const dupInv=fiT.length>0&&!noTripOn()&&trips.some(t=>INV(t).some(v=>fiT.includes(v))&&t.status!=='مهملة'&&gid(t)!==editing);
   if((dup||dupInv)&&!dupOk){dupOk=true;hints();$('#save').textContent='احفظ رغم التكرار';msg((dup?'رقم الرحلة':'رقم الفاتورة')+' مسجّل سابقاً بإدخال ثاني (شوفه بالسجل). إذا متأكد إنه إدخال جديد اضغط «احفظ رغم التكرار».',true);return}
   const nid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   const grp=editing||nid();const olds=trips.filter(t=>gid(t)===grp);const first=olds[0];
@@ -549,8 +547,8 @@ $('#tf').addEventListener('submit',async e=>{
     const pick=oa.find(a=>String(a.no)===String(first.adv)&&a.amount-spentOf(a.no)>=need)||oa.find(a=>a.amount-spentOf(a.no)>=need)||oa[oa.length-1];
     if(!pick){msg('لا توجد سلفة مفتوحة لصاحب الفاتورة. افتح سلفة أولاً.',true);return}advNo=String(pick.no)}
   const fiS=IN?[]:formInvs();const inv=fiS[0]||'';const invx=fiS.slice(1);const keep=new Set();
-  const docs=(SD?rows:[{id:first?first.id:null,f:{dataset:{}}}]).map((r,i,arr)=>{const id=r.id||nid();r.f.dataset.id=id;keep.add(id);const old=trips.find(t=>t.id===id);
-    return {id,grp,n:i+1,cnt:arr.length,owner,ownerName,adv:advNo,stage:SD?'محسوبة':'تسليم',approved:old?!!old.approved:false,kind:IN?'داخلي':'توصيل',dir:IN?$('#dir').value:null,item:IN?$('#item').value.trim():null,date:$('#date').value,cust:IN?'':$('#cust').value.trim(),trip:code,inv,invx,cont:isCont,area:IN?'':$('#area').value.trim(),wil:IN?false:$('#wil').checked,san:IN?false:$('#ltype').value!=='',lt:IN?'':$('#ltype').value,noTrip:noTripOn(),prepDate:noTripOn()?$('#prepDate').value:null,due:IN?null:num($('#due').value),note:$('#note').value.trim(),
+  const docs=(SD?rows:rows.map(r=>({...r,veh:null,meter:null,fare:null,labor:null,weight:null,cart:null,far:null}))).map((r,i,arr)=>{const id=r.id||nid();r.f.dataset.id=id;keep.add(id);const old=trips.find(t=>t.id===id);
+    return {id,grp,n:i+1,cnt:arr.length,owner,ownerName,adv:advNo,stage:SD?'محسوبة':'تسليم',approved:old?!!old.approved:false,kind:IN?'داخلي':'توصيل',dir:IN?$('#dir').value:null,item:IN?$('#item').value.trim():null,date:$('#date').value,cust:IN?'':$('#cust').value.trim(),trip:code,inv,invx,cont:old?!!old.cont:false,area:IN?'':$('#area').value.trim(),wil:IN?false:$('#wil').checked,san:IN?false:$('#ltype').value!=='',lt:IN?'':$('#ltype').value,noTrip:noTripOn(),prepDate:noTripOn()?$('#prepDate').value:null,due:IN?null:num($('#due').value),note:$('#note').value.trim(),
       drv:r.drv||null,veh:r.veh||null,meter:r.meter??null,fare:r.fare??null,labor:r.labor??null,weight:r.weight??null,cart:r.cart??null,far:r.far??null,total:(r.fare||0)+(r.labor||0)+(r.far||0),
       status:old?old.status:'فعالة',by:old?old.by:me,at:old?old.at:Date.now(),editedAt:old?Date.now():null,audit:old&&old.meter===r.meter&&old.inv===inv?(old.audit||null):null}});
   const ao=advs.find(a=>String(a.no)===String(docs[0].adv));
@@ -559,7 +557,7 @@ $('#tf').addEventListener('submit',async e=>{
   const wasEditing=editing;saving=true;editing=grp;$('#save').disabled=true;$('#save').textContent='جارٍ الحفظ…';
   try{for(const d of docs)await db.collection('trips').doc(d.id).set(d);
     for(const o of olds)if(!keep.has(o.id))await db.collection('trips').doc(o.id).delete();
-    saving=false;msg(!SD?'ثُبّت تسليم الفاتورة '+(inv||code)+'. السواق والأجور تنضاف بمرحلة الحساب.':(wasEditing&&first&&isPend(first)?'انحفظ حساب الفاتورة '+(inv||code):(wasEditing?'عُدّلت ':'حُفظت ')+(IN?'نقلة داخلية':(code?'الرحلة '+code:'الحمولة')))+(docs.length>1?' · '+docs.length+' سواق':''));resetForm()}
+    saving=false;msg(!SD?'ثُبّت تسليم الفاتورة '+(inv||code)+'. وسيلة النقل والأجور تنضاف بمرحلة الحساب.':(wasEditing&&first&&isPend(first)?'انحفظ حساب الفاتورة '+(inv||code):(wasEditing?'عُدّلت ':'حُفظت ')+(IN?'نقلة داخلية':(code?'الرحلة '+code:'الحمولة')))+(docs.length>1?' · '+docs.length+' سواق':''));resetForm()}
   catch(err){saving=false;msg('تعذّر الحفظ: '+(err&&err.message||err)+' — اضغط حفظ مرة ثانية، ما راح تتكرر.',true)}
   saving=false;hints();
 });
@@ -568,9 +566,9 @@ function openTrip(tid,calc){const t0=trips.find(x=>x.id===tid);if(!t0)return;edi
   const grp=trips.filter(x=>gid(x)===editing).sort((a,b)=>(a.n||1)-(b.n||1));const t=grp[0];
   document.querySelector(`input[name=kind][value="${t.kind==='داخلي'?'داخلي':'توصيل'}"]`).checked=true;
   for(const k of ['date','cust','inv','area','note','item'])$('#'+k).value=t[k]??'';if(t.dir)$('#dir').value=t.dir;$('#wil').checked=!!t.wil;$('#ltype').value=t.lt||(t.san?'صحيات':'');$('#due').value=t.due??'';$('#noTrip').checked=!!t.noTrip;$('#prepDate').value=t.prepDate||'';
-  $('#trip').value=String(t.trip||'').replace(/^DLV-01-/,'');$('#cont').checked=!!t.cont;$('#invx').innerHTML='';(t.invx||[]).forEach(v=>addInv(v));
+  $('#trip').value=String(t.trip||'').replace(/^DLV-01-/,'');$('#invx').innerHTML='';(t.invx||[]).forEach(v=>addInv(v));
   stage2=calc||!isPend(t);
-  $('#drvs').innerHTML='';if(isPend(t)){addDriver({id:t.id})}else grp.forEach(x=>addDriver(x));
+  $('#drvs').innerHTML='';grp.forEach(x=>addDriver(x));
   $('#formTitle').textContent=isPend(t)&&calc?'حساب الفاتورة '+(t.inv||t.trip||''):t.kind==='داخلي'?'تعديل نقلة داخلية':'تعديل '+(t.trip||t.inv||'');$('#cancelEdit').hidden=false;location.hash='entry';hints();scrollTo({top:$('#v-entry').offsetTop-10,behavior:'smooth'})}
 $('#pend').addEventListener('click',e=>{const b=e.target.closest('button[data-calc]');if(b)openTrip(b.dataset.calc,true)});
 $('#rows').addEventListener('click',async e=>{
