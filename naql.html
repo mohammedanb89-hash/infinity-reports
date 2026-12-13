@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-13.12">
+<meta name="app-version" content="2026-12-13.13">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <form id="lf" autocomplete="on">
     <h1>سلفة النقل · كربلاء</h1>
     <p>سجّل دخولك باسم المستخدم وكلمة المرور.</p>
-    <p style="font-size:12px">الإصدار 2026-12-13.12</p>
+    <p style="font-size:12px">الإصدار 2026-12-13.13</p>
     <label>اسم المستخدم<input id="lu" autocomplete="username" required></label>
     <label>كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label>
     <div id="lerr" role="alert"></div>
@@ -61,7 +61,9 @@ header{border-bottom:3px solid var(--ink)}
 .who{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px;color:var(--mut);margin-top:8px}
 .who b{color:var(--ink)}.who button{min-height:34px;padding:0 12px;font-size:14px}
 .who select{min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg)}
-.advbox{min-width:min(100%,340px);text-align:start}
+.advbox{min-width:min(100%,340px);text-align:start;padding:10px 14px;border-radius:10px;border:1px solid var(--line)}
+.advbox.adone{background:#e7f6ec;border-color:#1f8a4c}.advbox.awip{background:#fff6d6;border-color:#d4a106}
+.advbox.adone .bar i{background:#1f8a4c}.advbox.awip .bar i{background:#d4a106}.advbox.awip .bar i.out{background:var(--red)}
 .advbox .no{font-weight:600;font-size:15px}.advbox .no b{font-size:22px}
 .advbox .bar{height:10px;border-radius:5px;background:var(--pan);overflow:hidden;margin:6px 0 4px}
 .advbox .bar i{display:block;height:100%;background:var(--pr)}.advbox .bar i.low{background:var(--amb)}.advbox .bar i.out{background:var(--red)}
@@ -310,10 +312,10 @@ const ADVST={'مفتوحة':['ok','مفتوحة'],'مفتوحة للتعديل':
 function shownAdv(){const sel=$('#advF')?$('#advF').value:'';if(sel&&!$('#allAdv').checked){const a=advs.find(x=>String(x.no)===sel);if(a)return a}return curAdv()}
 function renderAdv(){
   const cur=curAdv();const c=shownAdv();const isCur=!!c&&!!cur&&c.id===cur.id;adv=c?String(c.no):'';const bn=$('#advBanner');
-  if(!c){$('#advbox').innerHTML='<div class="no">'+(isAdmin&&!viewOwner?'اختر المدخل لعرض سلفته':'لا توجد سلفة مفتوحة')+'</div>';
+  if(!c){$('#advbox').className='advbox';$('#advbox').innerHTML='<div class="no">'+(isAdmin&&!viewOwner?'اختر المدخل لعرض سلفته':'لا توجد سلفة مفتوحة')+'</div>';
     bn.hidden=isAdmin&&!viewOwner;bn.className='none';bn.textContent='بانتظار فتح سلفة جديدة من تبويب «السلف». لا يمكن تسجيل رحلات قبلها.';}
   else{const sp=spentOf(c.no),rem=c.amount-sp,pc=Math.min(100,c.amount?sp/c.amount*100:100);const cls=rem<=0?'out':rem<c.amount*0.1?'low':'';
-    $('#advbox').innerHTML=`<div class="no">${isCur?'السلفة الحالية':'عرض السلفة'} <b>${esc(c.no)}</b>${isCur?'':' <span class="tag '+(ADVST[c.status]||['mut'])[0]+'">'+esc((ADVST[c.status]||['',c.status])[1])+'</span>'} · ${esc(c.ownerName||'')} · ${esc(c.opened||'')}</div><div class="bar"><i class="${cls}" style="width:${pc.toFixed(1)}%"></i></div><div class="row"><span>المبلغ <b>${esc(fmt(c.amount))}</b></span><span>المصروف <b>${esc(fmt(sp))}</b></span><span>الباقي <b>${esc(fmt(rem))}</b></span></div>`;
+    $('#advbox').className='advbox '+(c.status==='مدققة'?'adone':'awip');$('#advbox').innerHTML=`<div class="no">${isCur?'السلفة الحالية':'عرض السلفة'} <b>${esc(c.no)}</b>${isCur?'':' <span class="tag '+(ADVST[c.status]||['mut'])[0]+'">'+esc((ADVST[c.status]||['',c.status])[1])+'</span>'} · ${esc(c.ownerName||'')} · ${esc(c.opened||'')}</div><div class="bar"><i class="${cls}" style="width:${pc.toFixed(1)}%"></i></div><div class="row"><span>المبلغ <b>${esc(fmt(c.amount))}</b></span><span>المصروف <b>${esc(fmt(sp))}</b></span><span>الباقي <b>${esc(fmt(rem))}</b></span></div>`;
     bn.hidden=!cls||!isCur;bn.className=cls;bn.textContent=rem<=0?'⛔ خلصت السلفة '+c.no+'. ما يمكن تسجيل رحلات جديدة لحد ما تنفتح سلفة جديدة.':'⚠ قاربت السلفة '+c.no+' تخلص، الباقي '+fmt(rem)+' د.ع';}
   const ro=advs.filter(a=>a.status==='مفتوحة للتعديل'&&(!scopeOwner()||a.owner===scopeOwner()));if(ro.length&&bn.hidden){bn.hidden=false;bn.className='low';bn.textContent='✎ السلفة '+ro.map(a=>a.no).join('، ')+' مفتوحة للتعديل: صحّح الأخطاء من «السجل والتدقيق» (اختار رقم السلفة)، بعدين اضغط «إغلاق بعد التصحيح» بتبويب السلف.'}
   const vis=advs.filter(a=>!scopeOwner()||a.owner===scopeOwner());
