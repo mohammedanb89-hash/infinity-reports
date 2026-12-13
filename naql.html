@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-13.7">
+<meta name="app-version" content="2026-12-13.8">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -43,7 +43,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <form id="lf" autocomplete="on">
     <h1>سلفة النقل · كربلاء</h1>
     <p>سجّل دخولك باسم المستخدم وكلمة المرور.</p>
-    <p style="font-size:12px">الإصدار 2026-12-13.7</p>
+    <p style="font-size:12px">الإصدار 2026-12-13.8</p>
     <label>اسم المستخدم<input id="lu" autocomplete="username" required></label>
     <label>كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label>
     <div id="lerr" role="alert"></div>
@@ -329,7 +329,7 @@ function expected(t){const z=zoneOf(t.area);if(!z)return {z:null,p:null};const p
 function issues(t,C){const fx=(t.fix||[]).map(x=>['bad','✎ صحّح: '+x]);if(t.cont&&t.status!=='مهملة'){const ad=[...new Set(trips.filter(x=>x.status!=='مهملة'&&x.trip===t.trip).map(x=>x.adv))];fx.push(['mut','تكملة أجرة · مجموع الرحلة '+fmt(contSum(t))+' على السلف '+ad.join(' + ')])}const r0=issues0(t,C);return fx.length&&t.status!=='مهملة'?fx.concat(r0):r0}
 function issues0(t,C){
   if(t.status==='مهملة')return [['mut','مهملة']];
-  if(isPend(t)){const o=[];if(isAdmin){if(t.trip&&(C.c[t.trip]||0)>1)o.push(['bad','رحلة مكررة ×'+C.c[t.trip]]);if(ciMax(t,C)>1)o.push(['bad','الفاتورة مسجّلة بأكثر من إدخال ×'+ciMax(t,C)])}if(t.lt)o.push(['mut',t.lt]);o.push(['warn','بانتظار الحساب']);return o}
+  if(isPend(t)){const o=[];if(isAdmin){if(t.trip&&(C.c[t.trip]||0)>1)o.push(['bad','رحلة مكررة ×'+C.c[t.trip]]);if(ciMax(t,C)>1)o.push(['bad','الفاتورة مسجّلة بأكثر من إدخال ×'+ciMax(t,C)])}if(t.lt)o.push(['mut',t.lt]);{const dn=trips.filter(x=>gid(x)===gid(t)&&x.status!=='مهملة').map(x=>x.drv).filter(Boolean);o.push(['warn','بانتظار الحساب · '+(dn.length?'السائق: '+dn.join(' + '):'بدون سائق')])}return o}
   if(!isAdmin){const o=[];if(t.kind==='داخلي')o.push(['mut','نقل داخلي']);else if(t.lt)o.push(['mut',t.lt]);o.push(t.approved?['ok','مقبولة']:t.audit?['ok','مدققة']:['mut','بانتظار الموافقة']);return o}
   if(t.kind==='داخلي'){const o=[['mut','نقل داخلي · بلا سعر ثابت']];if(LIGHT(t.veh)&&(t.labor||0)>0)o.push(['bad','أجور تحميل على '+t.veh]);return o}
   const out=[];
@@ -442,7 +442,7 @@ $('#alerts').addEventListener('click',e=>{const b=e.target.closest('button');if(
   if(b.dataset.aq!=null){$('#q').value=b.dataset.aq;$('#allAdv').checked=true;$('#onlyBad').checked=false;location.hash='log';renderLog();$('#v-log').scrollIntoView({behavior:'smooth'})}});
 function renderPending(){const el=$('#pend');const P=[...new Map(scopedTrips().filter(t=>isPend(t)&&t.status!=='مهملة').map(t=>[gid(t),t])).values()].sort((a,b)=>(a.at||0)-(b.at||0));
   el.hidden=!P.length;if(!P.length){el.innerHTML='';return}
-  el.innerHTML=`<div class="ph">⏳ فواتير بانتظار الحساب (${P.length}) · اضغط «الحساب» لإضافة وسيلة النقل والأجور</div><ul>`+P.map(t=>`<li><div><b>${esc(INV(t).join(' + ')||t.trip||'')}</b> · ${esc(t.cust||'')} · ${esc(t.area||'')}<small>${esc([t.date,t.lt,t.trip,trips.filter(x=>gid(x)===gid(t)).map(x=>x.drv).filter(Boolean).join(' + '),isAdmin?t.ownerName:''].filter(Boolean).join(' · '))}</small></div><button type="button" class="mini pri" data-calc="${esc(t.id)}" style="min-height:38px">الحساب</button></li>`).join('')+'</ul>'}
+  el.innerHTML=`<div class="ph">⏳ فواتير بانتظار الحساب (${P.length}) · اضغط «الحساب» لإضافة وسيلة النقل والأجور</div><ul>`+P.map(t=>`<li><div><b>${esc(INV(t).join(' + ')||t.trip||'')}</b> · ${esc(t.cust||'')} · ${esc(t.area||'')}<small>${esc([t.date,t.lt,t.trip,isAdmin?t.ownerName:''].filter(Boolean).join(' · '))}<br><span style="color:var(--pr);font-weight:600">${(()=>{const dn=trips.filter(x=>gid(x)===gid(t)&&x.status!=='مهملة').map(x=>x.drv).filter(Boolean);return dn.length?'السائق: '+esc(dn.join(' + ')):'<span style="color:var(--red,#c00)">⚠ بدون سائق</span>'})()}</span>${''}</small></div><button type="button" class="mini pri" data-calc="${esc(t.id)}" style="min-height:38px">الحساب</button></li>`).join('')+'</ul>'}
 function renderAll(){renderUsers();renderAdv();kpis();renderAlerts();renderPending();renderLog();renderRates();renderDrivers();hints()}
 
 /* ---------- entry form ---------- */
