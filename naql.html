@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-12.7">
+<meta name="app-version" content="2026-12-13.1">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -42,7 +42,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <form id="lf" autocomplete="on">
     <h1>سلفة النقل · كربلاء</h1>
     <p>سجّل دخولك باسم المستخدم وكلمة المرور.</p>
-    <p style="font-size:12px">الإصدار 2026-12-12.7</p>
+    <p style="font-size:12px">الإصدار 2026-12-13.1</p>
     <label>اسم المستخدم<input id="lu" autocomplete="username" required></label>
     <label>كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label>
     <div id="lerr" role="alert"></div>
@@ -297,16 +297,18 @@ const db={collection:c=>({
 const scopeOwner=()=>isAdmin?viewOwner:me;
 function curAdv(){const o=scopeOwner();if(!o)return null;return advs.filter(a=>a.status==='مفتوحة'&&a.owner===o).sort((a,b)=>b.no-a.no)[0]||null}
 function spentOf(no){return trips.filter(t=>String(t.adv)===String(no)&&t.status!=='مهملة').reduce((s,t)=>s+(t.total||0),0)}
+const ADVST={'مفتوحة':['ok','مفتوحة'],'مغلقة':['warn','مغلقة · بانتظار الترحيل'],'مرحّلة':['warn','مرحّلة للتدقيق'],'مدققة':['ok','مدققة ✓']};
+function shownAdv(){const sel=$('#advF')?$('#advF').value:'';if(sel&&!$('#allAdv').checked){const a=advs.find(x=>String(x.no)===sel);if(a)return a}return curAdv()}
 function renderAdv(){
-  const c=curAdv();adv=c?String(c.no):'';const bn=$('#advBanner');
+  const cur=curAdv();const c=shownAdv();const isCur=!!c&&!!cur&&c.id===cur.id;adv=c?String(c.no):'';const bn=$('#advBanner');
   if(!c){$('#advbox').innerHTML='<div class="no">'+(isAdmin&&!viewOwner?'اختر المدخل لعرض سلفته':'لا توجد سلفة مفتوحة')+'</div>';
     bn.hidden=isAdmin&&!viewOwner;bn.className='none';bn.textContent='بانتظار فتح سلفة جديدة من تبويب «السلف». لا يمكن تسجيل رحلات قبلها.';}
   else{const sp=spentOf(c.no),rem=c.amount-sp,pc=Math.min(100,c.amount?sp/c.amount*100:100);const cls=rem<=0?'out':rem<c.amount*0.1?'low':'';
-    $('#advbox').innerHTML=`<div class="no">السلفة الحالية <b>${esc(c.no)}</b> · ${esc(c.ownerName||'')} · ${esc(c.opened||'')}</div><div class="bar"><i class="${cls}" style="width:${pc.toFixed(1)}%"></i></div><div class="row"><span>المبلغ <b>${esc(fmt(c.amount))}</b></span><span>المصروف <b>${esc(fmt(sp))}</b></span><span>الباقي <b>${esc(fmt(rem))}</b></span></div>`;
-    bn.hidden=!cls;bn.className=cls;bn.textContent=rem<=0?'⛔ خلصت السلفة '+c.no+'. ما يمكن تسجيل رحلات جديدة لحد ما تنفتح سلفة جديدة.':'⚠ قاربت السلفة '+c.no+' تخلص، الباقي '+fmt(rem)+' د.ع';}
+    $('#advbox').innerHTML=`<div class="no">${isCur?'السلفة الحالية':'عرض السلفة'} <b>${esc(c.no)}</b>${isCur?'':' <span class="tag '+(ADVST[c.status]||['mut'])[0]+'">'+esc((ADVST[c.status]||['',c.status])[1])+'</span>'} · ${esc(c.ownerName||'')} · ${esc(c.opened||'')}</div><div class="bar"><i class="${cls}" style="width:${pc.toFixed(1)}%"></i></div><div class="row"><span>المبلغ <b>${esc(fmt(c.amount))}</b></span><span>المصروف <b>${esc(fmt(sp))}</b></span><span>الباقي <b>${esc(fmt(rem))}</b></span></div>`;
+    bn.hidden=!cls||!isCur;bn.className=cls;bn.textContent=rem<=0?'⛔ خلصت السلفة '+c.no+'. ما يمكن تسجيل رحلات جديدة لحد ما تنفتح سلفة جديدة.':'⚠ قاربت السلفة '+c.no+' تخلص، الباقي '+fmt(rem)+' د.ع';}
   const vis=advs.filter(a=>!scopeOwner()||a.owner===scopeOwner());
   const mx=vis.reduce((m,a)=>Math.max(m,a.no||0),0);$('#afNo').placeholder=mx?String(mx+1):'مثلاً 191';
-  $('#arows').innerHTML=vis.length?vis.slice().sort((a,b)=>b.no-a.no).map(a=>{const sp=spentOf(a.no);return `<tr><td class="n"><b>${esc(a.no)}</b></td><td>${esc(a.ownerName||nameOf(a.owner))}</td><td class="n">${esc(a.opened||'')}</td><td class="n">${esc(fmt(a.amount))}</td><td class="n">${esc(fmt(sp))}</td><td class="n">${esc(fmt(a.amount-sp))}</td><td><span class="tag ${a.status==='مفتوحة'?(a.amount-sp<=0?'bad':'ok'):'mut'}">${a.status==='مفتوحة'?(a.amount-sp<=0?'خلصت':'مفتوحة'):'مغلقة '+esc(a.closed||'')}</span></td><td style="white-space:nowrap">${canEdit?`<button class="mini" data-ae="${esc(a.id)}">تعديل المبلغ</button>`:''}${canEdit&&a.status==='مفتوحة'?`<button class="mini" data-ac="${esc(a.id)}">إغلاق</button>`:''}${a.prevAmount!=null?`<div style="font-size:12px;color:var(--mut)">عُدّل من ${esc(fmt(a.prevAmount))} بتاريخ ${esc(a.amountEditedAt||'')}</div>`:''}</td></tr>`}).join(''):'<tr><td colspan="8" class="empty">لا توجد سلف بعد.</td></tr>';
+  $('#arows').innerHTML=vis.length?vis.slice().sort((a,b)=>b.no-a.no).map(a=>{const sp=spentOf(a.no);return `<tr><td class="n"><b>${esc(a.no)}</b></td><td>${esc(a.ownerName||nameOf(a.owner))}</td><td class="n">${esc(a.opened||'')}</td><td class="n">${esc(fmt(a.amount))}</td><td class="n">${esc(fmt(sp))}</td><td class="n">${esc(fmt(a.amount-sp))}</td><td><span class="tag ${a.status==='مفتوحة'?(a.amount-sp<=0?'bad':'ok'):(ADVST[a.status]||['mut'])[0]}">${a.status==='مفتوحة'?(a.amount-sp<=0?'خلصت':'مفتوحة'):esc((ADVST[a.status]||['',a.status])[1])}</span>${a.closed?`<div style="font-size:12px;color:var(--mut)">أُغلقت ${esc(a.closed)}</div>`:''}${a.postedAt?`<div style="font-size:12px;color:var(--mut)">رُحّلت ${esc(a.postedAt)}</div>`:''}</td><td style="white-space:nowrap">${canEdit?`<button class="mini" data-ae="${esc(a.id)}">تعديل المبلغ</button>`:''}${a.status==='مفتوحة'&&(canEdit||a.owner===me)?`<button class="mini${a.amount-sp<=0?' pri':''}" data-ac="${esc(a.id)}">إغلاق السلفة</button>`:''}${canEdit&&a.status==='مغلقة'?`<button class="mini pri" data-post="${esc(a.id)}">ترحيل للتدقيق</button>`:''}${canEdit&&a.status==='مرحّلة'?`<button class="mini" data-unpost="${esc(a.id)}">إلغاء الترحيل</button>`:''}${a.prevAmount!=null?`<div style="font-size:12px;color:var(--mut)">عُدّل من ${esc(fmt(a.prevAmount))} بتاريخ ${esc(a.amountEditedAt||'')}</div>`:''}</td></tr>`}).join(''):'<tr><td colspan="8" class="empty">لا توجد سلف بعد.</td></tr>';
 }
 
 /* ---------- checks ---------- */
@@ -379,7 +381,7 @@ function renderLog(){
 <td>${t.drv?`<b>${esc(t.drv)}</b>`:'<span class="sm">—</span>'}${sm(esc(t.veh||''))}${t.cnt>1?sm('سائق '+esc(t.n)+' من '+esc(t.cnt)):''}</td>
 <td><b class="nw">${esc(fmt(t.total))}</b>${sm(esc(money))}${sm(esc(qty))}</td>
 <td>${is.map(x=>`<span class="tag ${x[0]}">${esc(x[1])}</span>`).join('')}${t.note?`<div class="sm">${esc(t.note)}</div>`:''}</td>
-<td class="acts2"><div class="ab"><button class="mini" data-cp="${esc(t.id)}">نسخ</button>${isPend(t)&&t.status!=='مهملة'&&(canEdit||!lockE(t))?`<button class="mini pri" data-calc="${esc(t.id)}">الحساب</button>`:''}${isAdmin&&!isPend(t)&&t.status!=='مهملة'?(t.approved?`<button class="mini" data-unok="${esc(t.id)}" title="إلغاء الموافقة">✓ مقبولة</button>`:`<button class="mini pri" data-ok="${esc(t.id)}">موافق</button>`):''}${canEdit||!lockE(t)?`<button class="mini" data-ed="${esc(t.id)}">تعديل</button><button class="mini" data-vo="${esc(t.id)}">${t.status==='مهملة'?'تفعيل':'إهمال'}</button>`:`<span class="tag mut">${t.approved?'مقبولة':'مدقّقة'} · مقفلة</span>`}</div></td></tr>`}).join('')
+<td class="acts2"><div class="ab"><button class="mini" data-cp="${esc(t.id)}">نسخ</button>${isPend(t)&&t.status!=='مهملة'&&(canEdit||!lockE(t))?`<button class="mini pri" data-calc="${esc(t.id)}">الحساب</button>`:''}${isAdmin&&!isPend(t)&&t.status!=='مهملة'?(t.approved?`<button class="mini" data-unok="${esc(t.id)}" title="إلغاء الموافقة">✓ مقبولة</button>`:`<button class="mini pri" data-ok="${esc(t.id)}">موافق</button>`):''}${canEdit||!lockE(t)?`<button class="mini" data-ed="${esc(t.id)}">تعديل</button><button class="mini" data-vo="${esc(t.id)}">${t.status==='مهملة'?'تفعيل':'إهمال'}</button>`:`<span class="tag mut">${t.approved?'مقبولة':t.audit?'مدقّقة':'السلفة مغلقة'} · مقفلة</span>`}</div></td></tr>`}).join('')
   :`<tr><td colspan="7" class="empty">${st.length?'لا توجد رحلات تطابق العرض الحالي':'لم تُسجَّل رحلات بعد. ابدأ من تبويب «إدخال رحلة».'}</td></tr>`;
 }
 
@@ -418,6 +420,7 @@ function renderAlerts(){const el=$('#alerts');if(!isAdmin){el.hidden=true;docume
     if(t.noTrip&&!sI.has('nt'+gid(t))){sI.add('nt'+gid(t));items.push({p:1,q:t.inv,txt:'فاتورة '+t.inv+' · تسليم بجدولة تجهيز بتاريخ '+(t.prepDate||'—'),sub:[t.cust,t.ownerName,'سلفة '+t.adv,'بدون رقم رحلة'].filter(Boolean).join(' · ')})}
     for(const x of issues(t,C))if(x[0]==='bad'&&!/مكرر|بأكثر من إدخال/.test(x[1]))items.push({p:1,q:t.inv||t.trip||t.cust,txt:x[1],sub:[t.trip||(t.inv?'فاتورة '+t.inv:''),t.cust,t.drv,t.ownerName,'سلفة '+t.adv].filter(Boolean).join(' · ')});
   }
+  for(const a of advs.filter(a=>a.status==='مغلقة'&&(!viewOwner||a.owner===viewOwner)))items.push({p:0,go:'advs',txt:(a.ownerName||'المدخل')+' أغلق السلفة '+a.no,sub:'المصروف '+fmt(spentOf(a.no))+' من '+fmt(a.amount)+' · جاهزة للترحيل للتدقيق'});
   for(const r of rates.filter(isPendArea))items.push({p:0,go:'rates',txt:(r.byName||'المدخل')+' أضاف منطقة: '+r.area+' ('+r.zone+')',sub:'راجعها من جدول الأجور: تأكيد أو تعديل'});
   items.sort((a,b)=>a.p-b.p);
   document.title=(items.length?'('+items.length+') ':'')+'سلفة النقل – كربلاء';
@@ -439,7 +442,7 @@ const isIn=()=>document.querySelector('input[name=kind]:checked').value==='دا�
 const showDrv=()=>isIn()||stage2;
 const noTripOn=()=>$('#noTrip').checked&&!isIn()&&$('#ltype').value==='';
 const isPend=t=>t.stage==='تسليم';
-const lockE=t=>!!(t.audit||t.approved);
+const lockE=t=>!!(t.audit||t.approved)||(!isPend(t)&&(()=>{const a=advs.find(x=>String(x.no)===String(t.adv));return !!a&&a.status!=='مفتوحة'})());
 function kindFields(){const i=isIn();document.querySelectorAll('#tf .dl').forEach(e=>e.hidden=i);document.querySelectorAll('#tf .in').forEach(e=>e.hidden=!i);
   for(const id of ['cust','trip','inv','area'])$('#'+id).required=!i;$('#item').required=i;
   {const lu=$('#ltype').value!==''&&!i;const nt=$('#noTrip').checked&&!i&&!lu;$('#trip').required=!i&&!lu&&!nt;$('#trip').closest('.f').hidden=i||lu||nt;
@@ -612,15 +615,20 @@ $('#af').addEventListener('submit',async e=>{e.preventDefault();if(!me)return;
   try{for(const a of advs.filter(a=>a.status==='مفتوحة'&&a.owner===owner))await db.collection('advs').doc(a.id).update({status:'مغلقة',closed:today()});
     const id='a'+no;await db.collection('advs').doc(id).set({id,no,amount:amt,opened:today(),status:'مفتوحة',by:me,owner,ownerName});$('#af').reset();msg('فُتحت السلفة '+no+' بمبلغ '+fmt(amt)+' باسم '+ownerName)}
   catch(err){msg('تعذّر فتح السلفة: '+(err&&err.message||err),true)}});
-$('#arows').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!canEdit)return;
+$('#arows').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ac){const a=advs.find(x=>x.id===b.dataset.ac);if(!a||!(canEdit||a.owner===me))return;
+    const pend=trips.filter(t=>String(t.adv)===String(a.no)&&isPend(t)&&t.status!=='مهملة').length;
+    if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='تأكيد الإغلاق';if(pend)msg('تنبيه: بالسلفة '+a.no+' '+pend+' فاتورة بانتظار الحساب. اضغط «تأكيد الإغلاق» إذا متأكد.',true);return}
+    try{await db.collection('advs').doc(a.id).update({status:'مغلقة',closed:today()});msg('أُغلقت السلفة '+a.no+(canEdit?'':'. وصل تنبيه للمسؤول حتى يرحّلها للتدقيق.'))}catch(err){msg('تعذّر الإغلاق: '+(err&&err.message||err),true)}return}
+  if(!canEdit)return;
+  if(b.dataset.post||b.dataset.unpost){const id=b.dataset.post||b.dataset.unpost;const a=advs.find(x=>x.id===id);
+    try{await db.collection('advs').doc(id).update(b.dataset.post?{status:'مرحّلة',postedAt:today(),postedBy:me}:{status:'مغلقة',postedAt:null});msg(b.dataset.post?'رُحّلت السلفة '+(a?a.no:'')+' للتدقيق. Claude يدققها لما تطلب منه.':'أُلغي ترحيل السلفة '+(a?a.no:''))}catch(err){msg('تعذّر: '+(err&&err.message||err),true)}return}
   if(b.dataset.ae){const tr=b.closest('tr');const a=advs.find(x=>x.id===b.dataset.ae);if(!a)return;tr.children[3].innerHTML=`<input class="ae-in" inputmode="numeric" value="${esc(a.amount)}" style="width:130px;min-height:36px;border:1px solid var(--line);border-radius:6px;padding:0 8px"> <button class="mini pri" data-as="${esc(a.id)}">حفظ</button>`;tr.querySelector('.ae-in').focus();return}
   if(b.dataset.as){const a=advs.find(x=>x.id===b.dataset.as);if(!a)return;const v=num(b.closest('td').querySelector('.ae-in').value);if(!v){msg('اكتب مبلغاً صحيحاً.',true);return}
     const sp=spentOf(a.no);if(v<sp){msg('المبلغ الجديد أقل من المصروف من السلفة ('+fmt(sp)+').',true);return}
     if(v===a.amount){renderAll();return}
     try{await db.collection('advs').doc(a.id).update({amount:v,prevAmount:a.amount,amountEditedAt:today(),amountEditedBy:me});msg('عُدّل مبلغ السلفة '+a.no+' من '+fmt(a.amount)+' إلى '+fmt(v))}catch(err){msg('تعذّر التعديل: '+(err&&err.message||err),true)}return}
-  if(!b.dataset.ac)return;
-  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='تأكيد الإغلاق';return}
-  try{await db.collection('advs').doc(b.dataset.ac).update({status:'مغلقة',closed:today()})}catch(err){msg('تعذّر الإغلاق: '+(err&&err.message||err),true)}});
+});
 
 /* ---------- users (admin) ---------- */
 let sec=null;
@@ -639,7 +647,7 @@ $('#urows').addEventListener('click',async e=>{const b=e.target.closest('button[
   try{await updateDoc(doc(fs,'users',u.id),{role:u.role==='entry'?'disabled':'entry'})}catch(err){msg('تعذّر التغيير: '+(err&&err.message||err),true)}});
 $('#ownerF').addEventListener('input',()=>{viewOwner=$('#ownerF').value;if(viewOwner)$('#afOwner').value=viewOwner;renderAll()});
 
-['q','onlyBad','allAdv','advF'].forEach(i=>$('#'+i).addEventListener('input',renderLog));
+['q','onlyBad'].forEach(i=>$('#'+i).addEventListener('input',renderLog));['allAdv','advF'].forEach(i=>$('#'+i).addEventListener('input',()=>{renderAdv();kpis();renderLog()}));
 function route(){const ok=['entry','log','rates','advs'].concat(isAdmin?['users']:[]);const v=ok.includes(location.hash.slice(1))?location.hash.slice(1):'entry';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
 addEventListener('hashchange',route);
