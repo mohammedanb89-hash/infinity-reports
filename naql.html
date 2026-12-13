@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-13.1">
+<meta name="app-version" content="2026-12-13.2">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -42,7 +42,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <form id="lf" autocomplete="on">
     <h1>سلفة النقل · كربلاء</h1>
     <p>سجّل دخولك باسم المستخدم وكلمة المرور.</p>
-    <p style="font-size:12px">الإصدار 2026-12-13.1</p>
+    <p style="font-size:12px">الإصدار 2026-12-13.2</p>
     <label>اسم المستخدم<input id="lu" autocomplete="username" required></label>
     <label>كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label>
     <div id="lerr" role="alert"></div>
@@ -694,7 +694,11 @@ onAuthStateChanged(auth,async u=>{
   listen('trips',v=>trips=v,'الرحلات');listen('advs',v=>advs=v,'السلف');listen('rates',v=>rates=v,'المناطق');listen('drivers',v=>xdrv=v,'السواق');
   if(isAdmin){unsubs.push(onSnapshot(collection(fs,'users'),s=>{users=s.docs.map(d=>Object.assign({id:d.id},d.data()));renderAll()}));
     window.naqlAdmin={trips:()=>trips.map(t=>({...t})),advs:()=>advs.map(a=>({...a})),setAudit:(id,audit)=>updateDoc(doc(fs,'trips',id),{audit}),
-      putMaterial:(id,d)=>setDoc(doc(fs,'materials',id),d),getMaterials:async()=>{const {getDocs}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');return (await getDocs(collection(fs,'materials'))).docs.map(d=>({id:d.id,...d.data()}))}}}
+      renumAdv:async(from,to)=>{const A=advs.find(x=>String(x.no)===String(from));if(!A)throw new Error('no adv '+from);if(advs.some(x=>String(x.no)===String(to)))throw new Error('adv '+to+' exists');
+        const {id,...d}=A;await setDoc(doc(fs,'advs','a'+to),{...d,no:Number(to),renumberedFrom:Number(from)});
+        const ts=trips.filter(t=>String(t.adv)===String(from));for(const t of ts)await updateDoc(doc(fs,'trips',t.id),{adv:typeof t.adv==='number'?Number(to):String(to)});
+        await deleteDoc(doc(fs,'advs',id));return {from,to,trips:ts.length}},
+putMaterial:(id,d)=>setDoc(doc(fs,'materials',id),d),getMaterials:async()=>{const {getDocs}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');return (await getDocs(collection(fs,'materials'))).docs.map(d=>({id:d.id,...d.data()}))}}}
   msg('متصل');renderAll();
 });
 </script>
