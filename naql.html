@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-13.8">
+<meta name="app-version" content="2026-12-13.9">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -43,7 +43,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <form id="lf" autocomplete="on">
     <h1>سلفة النقل · كربلاء</h1>
     <p>سجّل دخولك باسم المستخدم وكلمة المرور.</p>
-    <p style="font-size:12px">الإصدار 2026-12-13.8</p>
+    <p style="font-size:12px">الإصدار 2026-12-13.9</p>
     <label>اسم المستخدم<input id="lu" autocomplete="username" required></label>
     <label>كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label>
     <div id="lerr" role="alert"></div>
@@ -548,7 +548,7 @@ $('#tf').addEventListener('submit',async e=>{
     if(!pick){msg('لا توجد سلفة مفتوحة لصاحب الفاتورة. افتح سلفة أولاً.',true);return}advNo=String(pick.no)}
   const fiS=IN?[]:formInvs();const inv=fiS[0]||'';const invx=fiS.slice(1);const keep=new Set();
   const docs=(SD?rows:rows.map(r=>({...r,veh:null,meter:null,fare:null,labor:null,weight:null,cart:null,far:null}))).map((r,i,arr)=>{const id=r.id||nid();r.f.dataset.id=id;keep.add(id);const old=trips.find(t=>t.id===id);
-    return {id,grp,n:i+1,cnt:arr.length,owner,ownerName,adv:advNo,stage:SD?'محسوبة':'تسليم',approved:old?!!old.approved:false,kind:IN?'داخلي':'توصيل',dir:IN?$('#dir').value:null,item:IN?$('#item').value.trim():null,date:$('#date').value,cust:IN?'':$('#cust').value.trim(),trip:code,inv,invx,cont:old?!!old.cont:false,area:IN?'':$('#area').value.trim(),wil:IN?false:$('#wil').checked,san:IN?false:$('#ltype').value!=='',lt:IN?'':$('#ltype').value,noTrip:noTripOn(),prepDate:noTripOn()?$('#prepDate').value:null,due:IN?null:num($('#due').value),note:$('#note').value.trim(),
+    return {id,grp,n:i+1,cnt:arr.length,owner,ownerName,adv:advNo,stage:SD?'محسوبة':'تسليم',approved:old?!!old.approved:false,kind:IN?'داخلي':'توصيل',dir:IN?$('#dir').value:null,item:IN?$('#item').value.trim():null,date:$('#date').value,cust:IN?'':$('#cust').value.trim(),trip:code,inv,invx,cont:old?!!old.cont:false,reAppr:old?!!old.reAppr:false,area:IN?'':$('#area').value.trim(),wil:IN?false:$('#wil').checked,san:IN?false:$('#ltype').value!=='',lt:IN?'':$('#ltype').value,noTrip:noTripOn(),prepDate:noTripOn()?$('#prepDate').value:null,due:IN?null:num($('#due').value),note:$('#note').value.trim(),
       drv:r.drv||null,veh:r.veh||null,meter:r.meter??null,fare:r.fare??null,labor:r.labor??null,weight:r.weight??null,cart:r.cart??null,far:r.far??null,total:(r.fare||0)+(r.labor||0)+(r.far||0),
       status:old?old.status:'فعالة',by:old?old.by:me,at:old?old.at:Date.now(),editedAt:old?Date.now():null,audit:old&&old.meter===r.meter&&old.inv===inv?(old.audit||null):null}});
   const ao=advs.find(a=>String(a.no)===String(docs[0].adv));
@@ -636,7 +636,7 @@ $('#arows').addEventListener('click',async e=>{const b=e.target.closest('button'
     if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='تأكيد الفتح';msg('فتح السلفة '+a.no+' للتعديل: الإدخالات اللي بيها أخطاء ترجع مفتوحة للمدخل. اللي مدققة وسليمة تظل مقفلة.');return}
     try{const ts=trips.filter(t=>String(t.adv)===String(a.no)&&t.status!=='مهملة');let n=0;
       for(const t of ts){const bad=t.audit&&(t.audit.meter==='bad'||(t.audit.items||[]).some(x=>x&&x[0]==='bad'));
-        if(!t.audit||bad){const u={};if(t.approved)u.approved=false;if(bad){u.audit=null;u.prevAudit=t.audit;u.fix=(t.audit.items||[]).filter(x=>x&&x[0]==='bad').map(x=>String(x[1]))}if(Object.keys(u).length){await db.collection('trips').doc(t.id).update(u)}n++}}
+        const needFix=bad||(t.fix&&t.fix.length);if(needFix||(!t.audit&&!t.approved)){const u={};if(t.approved&&needFix){u.approved=false;u.reAppr=true}if(bad){u.audit=null;u.prevAudit=t.audit;u.fix=(t.audit.items||[]).filter(x=>x&&x[0]==='bad').map(x=>String(x[1]))}if(Object.keys(u).length){await db.collection('trips').doc(t.id).update(u)}n++}}
       await db.collection('advs').doc(a.id).update({status:'مفتوحة للتعديل',prevStatus:a.status,reopenedAt:today(),reopenedBy:me});
       msg('فُتحت السلفة '+a.no+' للتعديل · '+n+' إدخال صار يتعدّل. المدخل يصحح ويضغط «إغلاق بعد التصحيح».')}catch(err){msg('تعذّر الفتح: '+(err&&err.message||err),true)}return}
   if(b.dataset.post||b.dataset.unpost){const id=b.dataset.post||b.dataset.unpost;const a=advs.find(x=>x.id===id);
@@ -694,6 +694,7 @@ $('#lf').addEventListener('submit',async e=>{e.preventDefault();$('#lerr').textC
   $('#lbtn').disabled=false});
 $('#logout').addEventListener('click',()=>signOut(auth));
 
+let rA=false;async function restoreAppr(){if(rA||!isAdmin)return;const L=trips.filter(t=>t.reAppr&&!(t.fix&&t.fix.length)&&!isPend(t)&&t.status!=='مهملة');if(!L.length)return;rA=true;try{for(const t of L)await db.collection('trips').doc(t.id).update({approved:true,reAppr:false,approvedAt:Date.now(),approvedBy:me})}catch(e){}rA=false}
 function stopAll(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];trips=[];advs=[];rates=[];xdrv=[];users=[]}
 function listen(c,set,label){unsubs.push(db.collection(c).onSnapshot(s=>{set(s.docs.map(d=>Object.assign({id:d.id},d.data())));renderAll()},err=>msg('تعذّر تحميل '+label+': '+(err&&err.message||err),true)))}
 onAuthStateChanged(auth,async u=>{
@@ -709,7 +710,7 @@ onAuthStateChanged(auth,async u=>{
   $('#ownerWrap').hidden=!isAdmin;$('#navUsers').hidden=!isAdmin;
   document.querySelectorAll('.adm').forEach(e=>e.hidden=!isAdmin);
   route();
-  listen('trips',v=>trips=v,'الرحلات');listen('advs',v=>advs=v,'السلف');listen('rates',v=>rates=v,'المناطق');listen('drivers',v=>xdrv=v,'السواق');
+  listen('trips',v=>{trips=v;if(isAdmin)setTimeout(restoreAppr,0)},'الرحلات');listen('advs',v=>advs=v,'السلف');listen('rates',v=>rates=v,'المناطق');listen('drivers',v=>xdrv=v,'السواق');
   if(isAdmin){unsubs.push(onSnapshot(collection(fs,'users'),s=>{users=s.docs.map(d=>Object.assign({id:d.id},d.data()));renderAll()}));
     window.naqlAdmin={trips:()=>trips.map(t=>({...t})),advs:()=>advs.map(a=>({...a})),setAudit:(id,audit)=>updateDoc(doc(fs,'trips',id),{audit}),setFix:(id,fix)=>updateDoc(doc(fs,'trips',id),{fix}),setCont:(id,cont)=>updateDoc(doc(fs,'trips',id),{cont}),
       renumAdv:async(from,to)=>{const A=advs.find(x=>String(x.no)===String(from));if(!A)throw new Error('no adv '+from);if(advs.some(x=>String(x.no)===String(to)))throw new Error('adv '+to+' exists');
