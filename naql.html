@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-13.4">
+<meta name="app-version" content="2026-12-13.5">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -42,7 +42,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <form id="lf" autocomplete="on">
     <h1>سلفة النقل · كربلاء</h1>
     <p>سجّل دخولك باسم المستخدم وكلمة المرور.</p>
-    <p style="font-size:12px">الإصدار 2026-12-13.4</p>
+    <p style="font-size:12px">الإصدار 2026-12-13.5</p>
     <label>اسم المستخدم<input id="lu" autocomplete="username" required></label>
     <label>كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label>
     <div id="lerr" role="alert"></div>
@@ -297,7 +297,7 @@ const db={collection:c=>({
 const scopeOwner=()=>isAdmin?viewOwner:me;
 function curAdv(){const o=scopeOwner();if(!o)return null;return advs.filter(a=>a.status==='مفتوحة'&&a.owner===o).sort((a,b)=>b.no-a.no)[0]||null}
 function spentOf(no){return trips.filter(t=>String(t.adv)===String(no)&&t.status!=='مهملة').reduce((s,t)=>s+(t.total||0),0)}
-const ADVST={'مفتوحة':['ok','مفتوحة'],'مغلقة':['warn','مغلقة · بانتظار الترحيل'],'مرحّلة':['warn','مرحّلة للتدقيق'],'مدققة':['ok','مدققة ✓']};
+const ADVST={'مفتوحة':['ok','مفتوحة'],'مفتوحة للتعديل':['warn','مفتوحة للتعديل'],'مغلقة':['warn','مغلقة · بانتظار الترحيل'],'مرحّلة':['warn','مرحّلة للتدقيق'],'مدققة':['ok','مدققة ✓']};
 function shownAdv(){const sel=$('#advF')?$('#advF').value:'';if(sel&&!$('#allAdv').checked){const a=advs.find(x=>String(x.no)===sel);if(a)return a}return curAdv()}
 function renderAdv(){
   const cur=curAdv();const c=shownAdv();const isCur=!!c&&!!cur&&c.id===cur.id;adv=c?String(c.no):'';const bn=$('#advBanner');
@@ -306,9 +306,10 @@ function renderAdv(){
   else{const sp=spentOf(c.no),rem=c.amount-sp,pc=Math.min(100,c.amount?sp/c.amount*100:100);const cls=rem<=0?'out':rem<c.amount*0.1?'low':'';
     $('#advbox').innerHTML=`<div class="no">${isCur?'السلفة الحالية':'عرض السلفة'} <b>${esc(c.no)}</b>${isCur?'':' <span class="tag '+(ADVST[c.status]||['mut'])[0]+'">'+esc((ADVST[c.status]||['',c.status])[1])+'</span>'} · ${esc(c.ownerName||'')} · ${esc(c.opened||'')}</div><div class="bar"><i class="${cls}" style="width:${pc.toFixed(1)}%"></i></div><div class="row"><span>المبلغ <b>${esc(fmt(c.amount))}</b></span><span>المصروف <b>${esc(fmt(sp))}</b></span><span>الباقي <b>${esc(fmt(rem))}</b></span></div>`;
     bn.hidden=!cls||!isCur;bn.className=cls;bn.textContent=rem<=0?'⛔ خلصت السلفة '+c.no+'. ما يمكن تسجيل رحلات جديدة لحد ما تنفتح سلفة جديدة.':'⚠ قاربت السلفة '+c.no+' تخلص، الباقي '+fmt(rem)+' د.ع';}
+  const ro=advs.filter(a=>a.status==='مفتوحة للتعديل'&&(!scopeOwner()||a.owner===scopeOwner()));if(ro.length&&bn.hidden){bn.hidden=false;bn.className='low';bn.textContent='✎ السلفة '+ro.map(a=>a.no).join('، ')+' مفتوحة للتعديل: صحّح الأخطاء من «السجل والتدقيق» (اختار رقم السلفة)، بعدين اضغط «إغلاق بعد التصحيح» بتبويب السلف.'}
   const vis=advs.filter(a=>!scopeOwner()||a.owner===scopeOwner());
   const mx=vis.reduce((m,a)=>Math.max(m,a.no||0),0);$('#afNo').placeholder=mx?String(mx+1):'مثلاً 191';
-  $('#arows').innerHTML=vis.length?vis.slice().sort((a,b)=>b.no-a.no).map(a=>{const sp=spentOf(a.no);return `<tr><td class="n"><b>${esc(a.no)}</b></td><td>${esc(a.ownerName||nameOf(a.owner))}</td><td class="n">${esc(a.opened||'')}</td><td class="n">${esc(fmt(a.amount))}</td><td class="n">${esc(fmt(sp))}</td><td class="n">${esc(fmt(a.amount-sp))}</td><td><span class="tag ${a.status==='مفتوحة'?(a.amount-sp<=0?'bad':'ok'):(ADVST[a.status]||['mut'])[0]}">${a.status==='مفتوحة'?(a.amount-sp<=0?'خلصت':'مفتوحة'):esc((ADVST[a.status]||['',a.status])[1])}</span>${a.closed?`<div style="font-size:12px;color:var(--mut)">أُغلقت ${esc(a.closed)}</div>`:''}${a.postedAt?`<div style="font-size:12px;color:var(--mut)">رُحّلت ${esc(a.postedAt)}</div>`:''}</td><td style="white-space:nowrap">${canEdit?`<button class="mini" data-ae="${esc(a.id)}">تعديل المبلغ</button>`:''}${a.status==='مفتوحة'&&(canEdit||a.owner===me)?`<button class="mini${a.amount-sp<=0?' pri':''}" data-ac="${esc(a.id)}">إغلاق السلفة</button>`:''}${canEdit&&a.status==='مغلقة'?`<button class="mini pri" data-post="${esc(a.id)}">ترحيل للتدقيق</button>`:''}${canEdit&&a.status==='مرحّلة'?`<button class="mini" data-unpost="${esc(a.id)}">إلغاء الترحيل</button>`:''}${a.prevAmount!=null?`<div style="font-size:12px;color:var(--mut)">عُدّل من ${esc(fmt(a.prevAmount))} بتاريخ ${esc(a.amountEditedAt||'')}</div>`:''}</td></tr>`}).join(''):'<tr><td colspan="8" class="empty">لا توجد سلف بعد.</td></tr>';
+  $('#arows').innerHTML=vis.length?vis.slice().sort((a,b)=>b.no-a.no).map(a=>{const sp=spentOf(a.no);return `<tr><td class="n"><b>${esc(a.no)}</b></td><td>${esc(a.ownerName||nameOf(a.owner))}</td><td class="n">${esc(a.opened||'')}</td><td class="n">${esc(fmt(a.amount))}</td><td class="n">${esc(fmt(sp))}</td><td class="n">${esc(fmt(a.amount-sp))}</td><td><span class="tag ${a.status==='مفتوحة'?(a.amount-sp<=0?'bad':'ok'):(ADVST[a.status]||['mut'])[0]}">${a.status==='مفتوحة'?(a.amount-sp<=0?'خلصت':'مفتوحة'):esc((ADVST[a.status]||['',a.status])[1])}</span>${a.closed?`<div style="font-size:12px;color:var(--mut)">أُغلقت ${esc(a.closed)}</div>`:''}${a.postedAt?`<div style="font-size:12px;color:var(--mut)">رُحّلت ${esc(a.postedAt)}</div>`:''}</td><td style="white-space:nowrap">${canEdit?`<button class="mini" data-ae="${esc(a.id)}">تعديل المبلغ</button>`:''}${(a.status==='مفتوحة'||a.status==='مفتوحة للتعديل')&&(canEdit||a.owner===me)?`<button class="mini${a.amount-sp<=0||a.status==='مفتوحة للتعديل'?' pri':''}" data-ac="${esc(a.id)}">${a.status==='مفتوحة للتعديل'?'إغلاق بعد التصحيح':'إغلاق السلفة'}</button>`:''}${canEdit&&['مغلقة','مرحّلة','مدققة'].includes(a.status)?`<button class="mini" data-reopen="${esc(a.id)}">فتح للتعديل</button>`:''}${a.reopenedAt?`<div style="font-size:12px;color:var(--mut)">فُتحت للتعديل ${esc(a.reopenedAt)}</div>`:''}${canEdit&&a.status==='مغلقة'?`<button class="mini pri" data-post="${esc(a.id)}">ترحيل للتدقيق</button>`:''}${canEdit&&a.status==='مرحّلة'?`<button class="mini" data-unpost="${esc(a.id)}">إلغاء الترحيل</button>`:''}${a.prevAmount!=null?`<div style="font-size:12px;color:var(--mut)">عُدّل من ${esc(fmt(a.prevAmount))} بتاريخ ${esc(a.amountEditedAt||'')}</div>`:''}</td></tr>`}).join(''):'<tr><td colspan="8" class="empty">لا توجد سلف بعد.</td></tr>';
 }
 
 /* ---------- checks ---------- */
@@ -323,7 +324,8 @@ const isPendArea=r=>r&&r.status==='مقترحة';
 const rateOf=area=>area?rates.find(r=>wk(r.area)===wk(area)):null;
 function zoneOf(area){if(!area)return null;const k=wk(area);const c=rates.find(r=>wk(r.area)===k);return c?c.zone:(KEYS[k]||null)}
 function expected(t){const z=zoneOf(t.area);if(!z)return {z:null,p:null};const p=(ZP[z]||{})[t.veh];return {z,p:p==null?null:p+(t.wil?5000:0)}}
-function issues(t,C){
+function issues(t,C){const fx=(t.fix||[]).map(x=>['bad','✎ صحّح: '+x]);const r0=issues0(t,C);return fx.length&&t.status!=='مهملة'?fx.concat(r0):r0}
+function issues0(t,C){
   if(t.status==='مهملة')return [['mut','مهملة']];
   if(isPend(t)){const o=[];if(isAdmin){if(t.trip&&(C.c[t.trip]||0)>1)o.push(['bad','رحلة مكررة ×'+C.c[t.trip]]);if(ciMax(t,C)>1)o.push(['bad','الفاتورة مسجّلة بأكثر من إدخال ×'+ciMax(t,C)])}if(t.lt)o.push(['mut',t.lt]);o.push(['warn','بانتظار الحساب']);return o}
   if(!isAdmin){const o=[];if(t.kind==='داخلي')o.push(['mut','نقل داخلي']);else if(t.lt)o.push(['mut',t.lt]);o.push(t.approved?['ok','مقبولة']:t.audit?['ok','مدققة']:['mut','بانتظار الموافقة']);return o}
@@ -446,7 +448,7 @@ const isIn=()=>document.querySelector('input[name=kind]:checked').value==='دا�
 const showDrv=()=>isIn()||stage2;
 const noTripOn=()=>$('#noTrip').checked&&!isIn()&&$('#ltype').value==='';
 const isPend=t=>t.stage==='تسليم';
-const lockE=t=>!!(t.audit||t.approved)||(!isPend(t)&&(()=>{const a=advs.find(x=>String(x.no)===String(t.adv));return !!a&&a.status!=='مفتوحة'})());
+const lockE=t=>!!(t.audit||t.approved)||(!isPend(t)&&(()=>{const a=advs.find(x=>String(x.no)===String(t.adv));return !!a&&a.status!=='مفتوحة'&&a.status!=='مفتوحة للتعديل'})());
 function kindFields(){const i=isIn();document.querySelectorAll('#tf .dl').forEach(e=>e.hidden=i);document.querySelectorAll('#tf .in').forEach(e=>e.hidden=!i);
   for(const id of ['cust','trip','inv','area'])$('#'+id).required=!i;$('#item').required=i;
   {const lu=$('#ltype').value!==''&&!i;const nt=$('#noTrip').checked&&!i&&!lu;$('#trip').required=!i&&!lu&&!nt;$('#trip').closest('.f').hidden=i||lu||nt;
@@ -628,6 +630,13 @@ $('#arows').addEventListener('click',async e=>{const b=e.target.closest('button'
     if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='تأكيد الإغلاق';if(pend)msg('تنبيه: بالسلفة '+a.no+' '+pend+' فاتورة بانتظار الحساب. اضغط «تأكيد الإغلاق» إذا متأكد.',true);return}
     try{await db.collection('advs').doc(a.id).update({status:'مغلقة',closed:today()});msg('أُغلقت السلفة '+a.no+(canEdit?'':'. وصل تنبيه للمسؤول حتى يرحّلها للتدقيق.'))}catch(err){msg('تعذّر الإغلاق: '+(err&&err.message||err),true)}return}
   if(!canEdit)return;
+  if(b.dataset.reopen){const a=advs.find(x=>x.id===b.dataset.reopen);if(!a)return;
+    if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='تأكيد الفتح';msg('فتح السلفة '+a.no+' للتعديل: الإدخالات اللي بيها أخطاء ترجع مفتوحة للمدخل. اللي مدققة وسليمة تظل مقفلة.');return}
+    try{const ts=trips.filter(t=>String(t.adv)===String(a.no)&&t.status!=='مهملة');let n=0;
+      for(const t of ts){const bad=t.audit&&(t.audit.meter==='bad'||(t.audit.items||[]).some(x=>x&&x[0]==='bad'));
+        if(!t.audit||bad){const u={};if(t.approved)u.approved=false;if(bad){u.audit=null;u.prevAudit=t.audit;u.fix=(t.audit.items||[]).filter(x=>x&&x[0]==='bad').map(x=>String(x[1]))}if(Object.keys(u).length){await db.collection('trips').doc(t.id).update(u)}n++}}
+      await db.collection('advs').doc(a.id).update({status:'مفتوحة للتعديل',prevStatus:a.status,reopenedAt:today(),reopenedBy:me});
+      msg('فُتحت السلفة '+a.no+' للتعديل · '+n+' إدخال صار يتعدّل. المدخل يصحح ويضغط «إغلاق بعد التصحيح».')}catch(err){msg('تعذّر الفتح: '+(err&&err.message||err),true)}return}
   if(b.dataset.post||b.dataset.unpost){const id=b.dataset.post||b.dataset.unpost;const a=advs.find(x=>x.id===id);
     try{await db.collection('advs').doc(id).update(b.dataset.post?{status:'مرحّلة',postedAt:today(),postedBy:me}:{status:'مغلقة',postedAt:null});msg(b.dataset.post?'رُحّلت السلفة '+(a?a.no:'')+' للتدقيق. Claude يدققها لما تطلب منه.':'أُلغي ترحيل السلفة '+(a?a.no:''))}catch(err){msg('تعذّر: '+(err&&err.message||err),true)}return}
   if(b.dataset.ae){const tr=b.closest('tr');const a=advs.find(x=>x.id===b.dataset.ae);if(!a)return;tr.children[3].innerHTML=`<input class="ae-in" inputmode="numeric" value="${esc(a.amount)}" style="width:130px;min-height:36px;border:1px solid var(--line);border-radius:6px;padding:0 8px"> <button class="mini pri" data-as="${esc(a.id)}">حفظ</button>`;tr.querySelector('.ae-in').focus();return}
@@ -700,7 +709,7 @@ onAuthStateChanged(auth,async u=>{
   route();
   listen('trips',v=>trips=v,'الرحلات');listen('advs',v=>advs=v,'السلف');listen('rates',v=>rates=v,'المناطق');listen('drivers',v=>xdrv=v,'السواق');
   if(isAdmin){unsubs.push(onSnapshot(collection(fs,'users'),s=>{users=s.docs.map(d=>Object.assign({id:d.id},d.data()));renderAll()}));
-    window.naqlAdmin={trips:()=>trips.map(t=>({...t})),advs:()=>advs.map(a=>({...a})),setAudit:(id,audit)=>updateDoc(doc(fs,'trips',id),{audit}),
+    window.naqlAdmin={trips:()=>trips.map(t=>({...t})),advs:()=>advs.map(a=>({...a})),setAudit:(id,audit)=>updateDoc(doc(fs,'trips',id),{audit}),setFix:(id,fix)=>updateDoc(doc(fs,'trips',id),{fix}),
       renumAdv:async(from,to)=>{const A=advs.find(x=>String(x.no)===String(from));if(!A)throw new Error('no adv '+from);if(advs.some(x=>String(x.no)===String(to)))throw new Error('adv '+to+' exists');
         const {id,...d}=A;await setDoc(doc(fs,'advs','a'+to),{...d,no:Number(to),renumberedFrom:Number(from)});
         const ts=trips.filter(t=>String(t.adv)===String(from));for(const t of ts)await updateDoc(doc(fs,'trips',t.id),{adv:typeof t.adv==='number'?Number(to):String(to)});
