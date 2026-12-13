@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-13.2">
+<meta name="app-version" content="2026-12-13.3">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -42,7 +42,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <form id="lf" autocomplete="on">
     <h1>سلفة النقل · كربلاء</h1>
     <p>سجّل دخولك باسم المستخدم وكلمة المرور.</p>
-    <p style="font-size:12px">الإصدار 2026-12-13.2</p>
+    <p style="font-size:12px">الإصدار 2026-12-13.3</p>
     <label>اسم المستخدم<input id="lu" autocomplete="username" required></label>
     <label>كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label>
     <div id="lerr" role="alert"></div>
@@ -315,7 +315,10 @@ function renderAdv(){
 const gid=t=>t.grp||t.id;
 const MAXFAR=10000;
 const LIGHT=v=>v==='ستوتة'||v==='تكسي';
-function counts(){const g={},gi={};for(const t of trips){if(t.status==='مهملة'||t.kind==='داخلي')continue;if(t.trip)(g[t.trip]=g[t.trip]||new Set()).add(gid(t));if(t.inv&&!t.noTrip)(gi[t.inv]=gi[t.inv]||new Set()).add(gid(t))}const c={},ci={};for(const k in g)c[k]=g[k].size;for(const k in gi)ci[k]=gi[k].size;return {c,ci}}
+function counts(){const g={},gi={},gv={},fd={};for(const t of trips){if(t.status==='مهملة'||t.kind==='داخلي')continue;
+  if(t.trip){const k=t.trip+'|'+(t.inv||'');(g[k]=g[k]||new Set()).add(gid(t));(gv[t.trip]=gv[t.trip]||new Set()).add(t.inv||'');if(t.drv&&(t.fare||0)>0){const f=t.trip+'|'+t.drv;(fd[f]=fd[f]||new Set()).add(gid(t))}}
+  if(t.inv&&!t.noTrip)(gi[t.inv]=gi[t.inv]||new Set()).add(gid(t))}
+  const c={},ci={},ni={},fc={};for(const k in g){const tr=k.split('|')[0];c[tr]=Math.max(c[tr]||0,g[k].size)}for(const k in gi)ci[k]=gi[k].size;for(const k in gv)ni[k]=[...gv[k]].filter(Boolean).length;for(const k in fd)fc[k]=fd[k].size;return {c,ci,ni,fc}}
 const isPendArea=r=>r&&r.status==='مقترحة';
 const rateOf=area=>area?rates.find(r=>wk(r.area)===wk(area)):null;
 function zoneOf(area){if(!area)return null;const k=wk(area);const c=rates.find(r=>wk(r.area)===k);return c?c.zone:(KEYS[k]||null)}
@@ -328,6 +331,8 @@ function issues(t,C){
   const out=[];
   if((C.c[t.trip]||0)>1)out.push(['bad','رحلة مكررة ×'+C.c[t.trip]]);
   if(t.inv&&(C.ci[t.inv]||0)>1)out.push(['bad','الفاتورة مسجّلة بأكثر من إدخال ×'+C.ci[t.inv]]);
+  if(t.trip&&(C.ni[t.trip]||0)>1)out.push(['mut','رحلة بـ'+C.ni[t.trip]+' فواتير']);
+  if(t.trip&&t.drv&&(C.fc[t.trip+'|'+t.drv]||0)>1)out.push(['warn','أجرة '+t.drv+' محسوبة على أكثر من فاتورة بنفس الرحلة']);
   if(t.noTrip)out.push(['warn','جدولة تجهيز '+(t.prepDate||'')+' · بدون رقم رحلة']);
   if(!(t.san&&!t.trip)&&!t.noTrip&&!/^DLV-01-\d+$/.test(t.trip||''))out.push(['bad','الرقم لا يبدأ بـ DLV-01']);
   if(!t.inv)out.push(['warn','بلا فاتورة']);
@@ -469,7 +474,9 @@ function hints(){kindFields();const IN=isIn();const SD=showDrv();
   $('#stageInfo').innerHTML=IN?'نقل داخلي: السائق والأجور تنكتب هسه.':SD?'<span style="color:var(--pr)">المرحلة الثانية · الحساب:</span> اكتب السواق ووسيلة النقل والأجور.':'<span style="color:var(--amb)">المرحلة الأولى · تسليم الفاتورة:</span> ثبّت بيانات الفاتورة بس. السواق والأجور تنضاف بمرحلة الحساب من قائمة «بانتظار الحساب».';
   const code=IN||$('#ltype').value!==''||noTripOn()?'':tripCode($('#trip').value);const h=$('#tripHint');
   const sameG=code&&$('#trip').value?[...new Map(trips.filter(t=>t.trip===code&&t.status!=='مهملة'&&gid(t)!==editing).map(t=>[gid(t),t])).values()]:[];
-  if(sameG.length){h.className='bad';h.textContent='⚠ الرقم مسجّل سابقاً: '+sameG.map(t=>t.date+' · '+(t.cust||'')).join(' / ')}
+  const invNow=$('#inv').value.trim();const sameGI=sameG.filter(t=>!invNow||!t.inv||t.inv===invNow);
+  if(sameGI.length){h.className='bad';h.textContent='⚠ الرقم مسجّل سابقاً بنفس الفاتورة: '+sameGI.map(t=>t.date+' · '+(t.cust||'')).join(' / ')}
+  else if(sameG.length){h.className='ok';h.textContent='الرحلة مسجّلة بفاتورة ثانية ('+sameG.map(t=>t.inv).join('، ')+'). مسموح تسجيل فاتورة ثانية بنفس الرحلة. إذا نفس السائق، لا تكرر أجرته.'}
   else if($('#trip').value&&!/^DLV-01-\d+$/.test(code)){h.className='bad';h.textContent='الرقم يجب أن يكون DLV-01 متبوعاً بأرقام'}
   else{h.className=$('#trip').value?'ok':'';h.textContent=$('#trip').value&&code?code+' غير مكرر':''}
   const inv=$('#inv').value.trim();const ih=$('#invHint');const si=inv?[...new Set(trips.filter(t=>t.inv===inv&&t.status!=='مهملة'&&gid(t)!==editing).map(t=>t.trip||t.inv))]:[];
@@ -524,7 +531,7 @@ $('#tf').addEventListener('submit',async e=>{
   if(rows.some(r=>(r.far||0)>MAXFAR)){msg('تعويض تنزيل المسافة البعيدة ما يتجاوز 10,000 لكل سائق.',true);return}
   if(new Set(names).size!==names.length){msg('نفس السائق مكرر بالفاتورة. اختر سائقاً مختلفاً لكل سطر.',true);return}
   const code=IN||$('#ltype').value!==''||noTripOn()?'':tripCode($('#trip').value);
-  const dup=!IN&&!!code&&trips.some(t=>t.trip===code&&t.status!=='مهملة'&&t.kind!=='داخلي'&&gid(t)!==editing);
+  const invN=$('#inv').value.trim();const dup=!IN&&!!code&&trips.some(t=>t.trip===code&&t.status!=='مهملة'&&t.kind!=='داخلي'&&gid(t)!==editing&&(!invN||!t.inv||t.inv===invN));
   const invT=IN?'':$('#inv').value.trim();const dupInv=!!invT&&!noTripOn()&&trips.some(t=>t.inv===invT&&t.status!=='مهملة'&&gid(t)!==editing);
   if((dup||dupInv)&&!dupOk){dupOk=true;hints();$('#save').textContent='احفظ رغم التكرار';msg((dup?'رقم الرحلة':'رقم الفاتورة')+' مسجّل سابقاً بإدخال ثاني (شوفه بالسجل). إذا متأكد إنه إدخال جديد اضغط «احفظ رغم التكرار».',true);return}
   const nid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
