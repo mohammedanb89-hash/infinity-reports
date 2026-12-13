@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-13.3">
+<meta name="app-version" content="2026-12-13.4">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -42,7 +42,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <form id="lf" autocomplete="on">
     <h1>سلفة النقل · كربلاء</h1>
     <p>سجّل دخولك باسم المستخدم وكلمة المرور.</p>
-    <p style="font-size:12px">الإصدار 2026-12-13.3</p>
+    <p style="font-size:12px">الإصدار 2026-12-13.4</p>
     <label>اسم المستخدم<input id="lu" autocomplete="username" required></label>
     <label>كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label>
     <div id="lerr" role="alert"></div>
@@ -149,7 +149,7 @@ fieldset.dr legend button{min-height:32px;padding:0 10px;font-size:13px;color:va
     <div class="f dl"><label for="trip">رقم الرحلة</label><div class="trip"><span>DLV-01-</span><input id="trip" inputmode="numeric" required></div><small id="tripHint"></small></div>
     <div class="f dl" id="w-nt"><label class="chk" style="display:flex;gap:8px;align-items:center;min-height:44px;margin-top:22px"><input type="checkbox" id="noTrip" style="width:20px;min-height:20px"> بدون رقم رحلة (جدولة تجهيز)</label></div>
     <div class="f dl" id="w-prep" hidden><label for="prepDate">تاريخ جدولة التجهيز</label><input id="prepDate" type="date"><small>يتطابق من الموارد بهذا التاريخ</small></div>
-    <div class="f dl"><label for="inv">رقم الفاتورة أو المردود</label><input id="inv" required><small id="invHint"></small></div>
+    <div class="f dl"><label for="inv">رقم الفاتورة أو المردود</label><input id="inv" required><div id="invx"></div><button type="button" class="mini" id="addInv" style="margin-top:6px">+ فاتورة ثانية بنفس الرحلة</button><small id="invHint"></small></div>
     <div class="f dl"><label for="area">المنطقة</label><div class="combo"><input id="area" required role="combobox" aria-expanded="false" aria-controls="areaBox" placeholder="ابحث واختر المنطقة"><ul id="areaBox" role="listbox" hidden></ul></div><small id="zoneHint"></small></div>
     <div class="f dl"><label class="chk" style="display:flex;gap:8px;align-items:center;min-height:44px;margin-top:22px"><input type="checkbox" id="wil" style="width:20px;min-height:20px"> داخل الولاية (+5,000)</label></div>
     <div class="f dl"><label for="due">المبلغ الباقي على الزبون</label><input id="due" inputmode="numeric" placeholder="فارغ إذا ما أكو"><small>اللي يستلمه السائق من الزبون عند التوصيل</small></div>
@@ -315,24 +315,23 @@ function renderAdv(){
 const gid=t=>t.grp||t.id;
 const MAXFAR=10000;
 const LIGHT=v=>v==='ستوتة'||v==='تكسي';
-function counts(){const g={},gi={},gv={},fd={};for(const t of trips){if(t.status==='مهملة'||t.kind==='داخلي')continue;
-  if(t.trip){const k=t.trip+'|'+(t.inv||'');(g[k]=g[k]||new Set()).add(gid(t));(gv[t.trip]=gv[t.trip]||new Set()).add(t.inv||'');if(t.drv&&(t.fare||0)>0){const f=t.trip+'|'+t.drv;(fd[f]=fd[f]||new Set()).add(gid(t))}}
-  if(t.inv&&!t.noTrip)(gi[t.inv]=gi[t.inv]||new Set()).add(gid(t))}
-  const c={},ci={},ni={},fc={};for(const k in g){const tr=k.split('|')[0];c[tr]=Math.max(c[tr]||0,g[k].size)}for(const k in gi)ci[k]=gi[k].size;for(const k in gv)ni[k]=[...gv[k]].filter(Boolean).length;for(const k in fd)fc[k]=fd[k].size;return {c,ci,ni,fc}}
+const INV=t=>[t.inv,...(t.invx||[])].filter(Boolean);const ciMax=(t,C)=>Math.max(0,...INV(t).map(i=>C.ci[i]||0));
+function formInvs(){const a=[$('#inv').value.trim(),...[...document.querySelectorAll('#invx input')].map(i=>i.value.trim())].filter(Boolean);return [...new Set(a)]}
+function addInv(v){const d=document.createElement('div');d.style.cssText='display:flex;gap:6px;margin-top:6px';d.innerHTML='<input class="invx-in" placeholder="رقم الفاتورة الثانية" style="flex:1"><button type="button" class="mini" data-rminv>✕</button>';d.querySelector('input').value=v||'';$('#invx').appendChild(d);return d.querySelector('input')}
+function counts(){const g={},gi={};for(const t of trips){if(t.status==='مهملة'||t.kind==='داخلي')continue;if(t.trip)(g[t.trip]=g[t.trip]||new Set()).add(gid(t));if(!t.noTrip)for(const iv of INV(t))(gi[iv]=gi[iv]||new Set()).add(gid(t))}const c={},ci={};for(const k in g)c[k]=g[k].size;for(const k in gi)ci[k]=gi[k].size;return {c,ci}}
 const isPendArea=r=>r&&r.status==='مقترحة';
 const rateOf=area=>area?rates.find(r=>wk(r.area)===wk(area)):null;
 function zoneOf(area){if(!area)return null;const k=wk(area);const c=rates.find(r=>wk(r.area)===k);return c?c.zone:(KEYS[k]||null)}
 function expected(t){const z=zoneOf(t.area);if(!z)return {z:null,p:null};const p=(ZP[z]||{})[t.veh];return {z,p:p==null?null:p+(t.wil?5000:0)}}
 function issues(t,C){
   if(t.status==='مهملة')return [['mut','مهملة']];
-  if(isPend(t)){const o=[];if(isAdmin){if(t.trip&&(C.c[t.trip]||0)>1)o.push(['bad','رحلة مكررة ×'+C.c[t.trip]]);if(t.inv&&(C.ci[t.inv]||0)>1)o.push(['bad','الفاتورة مسجّلة بأكثر من إدخال ×'+C.ci[t.inv]])}if(t.lt)o.push(['mut',t.lt]);o.push(['warn','بانتظار الحساب']);return o}
+  if(isPend(t)){const o=[];if(isAdmin){if(t.trip&&(C.c[t.trip]||0)>1)o.push(['bad','رحلة مكررة ×'+C.c[t.trip]]);if(ciMax(t,C)>1)o.push(['bad','الفاتورة مسجّلة بأكثر من إدخال ×'+ciMax(t,C)])}if(t.lt)o.push(['mut',t.lt]);o.push(['warn','بانتظار الحساب']);return o}
   if(!isAdmin){const o=[];if(t.kind==='داخلي')o.push(['mut','نقل داخلي']);else if(t.lt)o.push(['mut',t.lt]);o.push(t.approved?['ok','مقبولة']:t.audit?['ok','مدققة']:['mut','بانتظار الموافقة']);return o}
   if(t.kind==='داخلي'){const o=[['mut','نقل داخلي · بلا سعر ثابت']];if(LIGHT(t.veh)&&(t.labor||0)>0)o.push(['bad','أجور تحميل على '+t.veh]);return o}
   const out=[];
   if((C.c[t.trip]||0)>1)out.push(['bad','رحلة مكررة ×'+C.c[t.trip]]);
-  if(t.inv&&(C.ci[t.inv]||0)>1)out.push(['bad','الفاتورة مسجّلة بأكثر من إدخال ×'+C.ci[t.inv]]);
-  if(t.trip&&(C.ni[t.trip]||0)>1)out.push(['mut','رحلة بـ'+C.ni[t.trip]+' فواتير']);
-  if(t.trip&&t.drv&&(C.fc[t.trip+'|'+t.drv]||0)>1)out.push(['warn','أجرة '+t.drv+' محسوبة على أكثر من فاتورة بنفس الرحلة']);
+  if(ciMax(t,C)>1)out.push(['bad','الفاتورة مسجّلة بأكثر من إدخال ×'+ciMax(t,C)]);
+  if((t.invx||[]).length)out.push(['mut',INV(t).length+' فواتير بالرحلة']);
   if(t.noTrip)out.push(['warn','جدولة تجهيز '+(t.prepDate||'')+' · بدون رقم رحلة']);
   if(!(t.san&&!t.trip)&&!t.noTrip&&!/^DLV-01-\d+$/.test(t.trip||''))out.push(['bad','الرقم لا يبدأ بـ DLV-01']);
   if(!t.inv)out.push(['warn','بلا فاتورة']);
@@ -376,12 +375,12 @@ function renderLog(){
   sel.innerHTML='<option value="">الحالية</option>'+as.map(a=>`<option value="${esc(a)}">${esc(a)}</option>`).join('');sel.value=as.includes(cur)?cur:'';
   sel.disabled=all;const fa=sel.value||adv;
   let list=st.filter(t=>all||!fa||String(t.adv)===fa);
-  list=list.map(t=>({t,is:issues(t,C)})).filter(x=>(!only||isBad(x.is))&&(!q||na([x.t.cust,x.t.trip,x.t.inv,x.t.drv,x.t.area,x.t.item,x.t.dir,x.t.kind,x.t.ownerName].join(' ')).includes(q)));
+  list=list.map(t=>({t,is:issues(t,C)})).filter(x=>(!only||isBad(x.is))&&(!q||na([x.t.cust,x.t.trip,INV(x.t).join(' '),x.t.drv,x.t.area,x.t.item,x.t.dir,x.t.kind,x.t.ownerName].join(' ')).includes(q)));
   list.sort((a,b)=>(b.t.date||'').localeCompare(a.t.date||'')||(b.t.at||0)-(a.t.at||0));
   $('#rows').innerHTML=list.length?list.map(({t,is})=>{const sm=(x)=>x?`<div class="sm">${x}</div>`:'';const money=[t.fare!=null?'نقل '+fmt(t.fare):'',t.labor?'تحميل '+fmt(t.labor):'',t.far?'تعويض '+fmt(t.far):''].filter(Boolean).join(' · ');const qty=[t.meter!=null?fmt(t.meter)+' م²':'',t.weight!=null?fmt(t.weight)+' كغم':'',t.cart!=null?fmt(t.cart)+' كرتون':''].filter(Boolean).join(' · ');
   return `<tr class="${t.status==='مهملة'?'void':''}">
 <td><b class="nw">${esc(t.date)}</b>${sm('سلفة '+esc(t.adv||'—'))}${isAdmin?sm(esc(t.ownerName||nameOf(t.owner))):''}</td>
-<td>${t.kind==='داخلي'?'<span class="tag mut">نقل داخلي</span>':`<b class="nw" dir="ltr">${esc(t.trip||'—')}</b>`}${t.inv?sm('فاتورة '+esc(t.inv)):''}</td>
+<td>${t.kind==='داخلي'?'<span class="tag mut">نقل داخلي</span>':`<b class="nw" dir="ltr">${esc(t.trip||'—')}</b>`}${t.inv?sm((INV(t).length>1?'فواتير ':'فاتورة ')+esc(INV(t).join(' + '))):''}</td>
 <td><b>${esc(t.kind==='داخلي'?t.item:t.cust)}</b>${sm(esc(t.kind==='داخلي'?t.dir:t.area))}${t.due?`<div class="sm" style="color:var(--amb)">باقي على الزبون ${esc(fmt(t.due))}</div>`:''}</td>
 <td>${t.drv?`<b>${esc(t.drv)}</b>`:'<span class="sm">—</span>'}${sm(esc(t.veh||''))}${t.cnt>1?sm('سائق '+esc(t.n)+' من '+esc(t.cnt)):''}</td>
 <td><b class="nw">${esc(fmt(t.total))}</b>${sm(esc(money))}${sm(esc(qty))}</td>
@@ -420,7 +419,7 @@ function renderAlerts(){const el=$('#alerts');if(!isAdmin){el.hidden=true;docume
   const C=counts();const st=scopedTrips().filter(t=>t.status!=='مهملة');const items=[];const sI=new Set(),sT=new Set();
   for(const t of st){
     if(t.approved)continue;
-    if(t.inv&&(C.ci[t.inv]||0)>1&&!sI.has(t.inv)){sI.add(t.inv);items.push({p:0,q:t.inv,txt:'فاتورة '+t.inv+' مسجّلة '+C.ci[t.inv]+' مرات',sub:[t.cust,t.ownerName,'سلفة '+t.adv].filter(Boolean).join(' · ')})}
+    for(const iv of INV(t))if((C.ci[iv]||0)>1&&!sI.has(iv)){sI.add(iv);items.push({p:0,q:iv,txt:'فاتورة '+iv+' مسجّلة '+C.ci[iv]+' مرات',sub:[t.cust,t.ownerName,'سلفة '+t.adv].filter(Boolean).join(' · ')})}
     if(t.trip&&(C.c[t.trip]||0)>1&&!sT.has(t.trip)){sT.add(t.trip);items.push({p:0,q:t.trip,txt:'رحلة '+t.trip+' مكررة ×'+C.c[t.trip],sub:[t.cust,t.ownerName,'سلفة '+t.adv].filter(Boolean).join(' · ')})}
     if(t.noTrip&&!sI.has('nt'+gid(t))){sI.add('nt'+gid(t));items.push({p:1,q:t.inv,txt:'فاتورة '+t.inv+' · تسليم بجدولة تجهيز بتاريخ '+(t.prepDate||'—'),sub:[t.cust,t.ownerName,'سلفة '+t.adv,'بدون رقم رحلة'].filter(Boolean).join(' · ')})}
     for(const x of issues(t,C))if(x[0]==='bad'&&!/مكرر|بأكثر من إدخال/.test(x[1]))items.push({p:1,q:t.inv||t.trip||t.cust,txt:x[1],sub:[t.trip||(t.inv?'فاتورة '+t.inv:''),t.cust,t.drv,t.ownerName,'سلفة '+t.adv].filter(Boolean).join(' · ')});
@@ -439,7 +438,7 @@ $('#alerts').addEventListener('click',e=>{const b=e.target.closest('button');if(
   if(b.dataset.aq!=null){$('#q').value=b.dataset.aq;$('#allAdv').checked=true;$('#onlyBad').checked=false;location.hash='log';renderLog();$('#v-log').scrollIntoView({behavior:'smooth'})}});
 function renderPending(){const el=$('#pend');const P=[...new Map(scopedTrips().filter(t=>isPend(t)&&t.status!=='مهملة').map(t=>[gid(t),t])).values()].sort((a,b)=>(a.at||0)-(b.at||0));
   el.hidden=!P.length;if(!P.length){el.innerHTML='';return}
-  el.innerHTML=`<div class="ph">⏳ فواتير بانتظار الحساب (${P.length}) · اضغط «الحساب» لإضافة السواق والأجور</div><ul>`+P.map(t=>`<li><div><b>${esc(t.inv||t.trip||'')}</b> · ${esc(t.cust||'')} · ${esc(t.area||'')}<small>${esc([t.date,t.lt,t.trip,isAdmin?t.ownerName:''].filter(Boolean).join(' · '))}</small></div><button type="button" class="mini pri" data-calc="${esc(t.id)}" style="min-height:38px">الحساب</button></li>`).join('')+'</ul>'}
+  el.innerHTML=`<div class="ph">⏳ فواتير بانتظار الحساب (${P.length}) · اضغط «الحساب» لإضافة السواق والأجور</div><ul>`+P.map(t=>`<li><div><b>${esc(INV(t).join(' + ')||t.trip||'')}</b> · ${esc(t.cust||'')} · ${esc(t.area||'')}<small>${esc([t.date,t.lt,t.trip,isAdmin?t.ownerName:''].filter(Boolean).join(' · '))}</small></div><button type="button" class="mini pri" data-calc="${esc(t.id)}" style="min-height:38px">الحساب</button></li>`).join('')+'</ul>'}
 function renderAll(){renderUsers();renderAdv();kpis();renderAlerts();renderPending();renderLog();renderRates();renderDrivers();hints()}
 
 /* ---------- entry form ---------- */
@@ -474,12 +473,10 @@ function hints(){kindFields();const IN=isIn();const SD=showDrv();
   $('#stageInfo').innerHTML=IN?'نقل داخلي: السائق والأجور تنكتب هسه.':SD?'<span style="color:var(--pr)">المرحلة الثانية · الحساب:</span> اكتب السواق ووسيلة النقل والأجور.':'<span style="color:var(--amb)">المرحلة الأولى · تسليم الفاتورة:</span> ثبّت بيانات الفاتورة بس. السواق والأجور تنضاف بمرحلة الحساب من قائمة «بانتظار الحساب».';
   const code=IN||$('#ltype').value!==''||noTripOn()?'':tripCode($('#trip').value);const h=$('#tripHint');
   const sameG=code&&$('#trip').value?[...new Map(trips.filter(t=>t.trip===code&&t.status!=='مهملة'&&gid(t)!==editing).map(t=>[gid(t),t])).values()]:[];
-  const invNow=$('#inv').value.trim();const sameGI=sameG.filter(t=>!invNow||!t.inv||t.inv===invNow);
-  if(sameGI.length){h.className='bad';h.textContent='⚠ الرقم مسجّل سابقاً بنفس الفاتورة: '+sameGI.map(t=>t.date+' · '+(t.cust||'')).join(' / ')}
-  else if(sameG.length){h.className='ok';h.textContent='الرحلة مسجّلة بفاتورة ثانية ('+sameG.map(t=>t.inv).join('، ')+'). مسموح تسجيل فاتورة ثانية بنفس الرحلة. إذا نفس السائق، لا تكرر أجرته.'}
+  if(sameG.length){h.className='bad';h.textContent='⚠ الرقم مسجّل سابقاً: '+sameG.map(t=>t.date+' · '+(t.cust||'')).join(' / ')}
   else if($('#trip').value&&!/^DLV-01-\d+$/.test(code)){h.className='bad';h.textContent='الرقم يجب أن يكون DLV-01 متبوعاً بأرقام'}
   else{h.className=$('#trip').value?'ok':'';h.textContent=$('#trip').value&&code?code+' غير مكرر':''}
-  const inv=$('#inv').value.trim();const ih=$('#invHint');const si=inv?[...new Set(trips.filter(t=>t.inv===inv&&t.status!=='مهملة'&&gid(t)!==editing).map(t=>t.trip||t.inv))]:[];
+  const fi=formInvs();const ih=$('#invHint');const si=fi.length?[...new Set(trips.filter(t=>INV(t).some(v=>fi.includes(v))&&t.status!=='مهملة'&&gid(t)!==editing).map(t=>t.trip||t.inv))]:[];
   ih.className=si.length&&!noTripOn()?'bad':'';ih.textContent=si.length&&noTripOn()?'تسليم ثاني لفاتورة مسجّلة سابقاً · ينراجع مع جدولة التجهيز':si.length?'⚠ الفاتورة مسجّلة سابقاً بإدخال ثاني'+(si.filter(Boolean).length?' ('+si.filter(Boolean).join('، ')+')':''):'';
   const z=zoneOf($('#area').value);const zh=$('#zoneHint');
   zh.className=$('#area').value&&!z?'bad':'';zh.textContent=$('#area').value?(z?'المنطقة: '+z+(isPendArea(rateOf($('#area').value))?' (منطقة جديدة'+(isAdmin?'، تحتاج مراجعتك)':')'):''):'غير موجودة بالجدول. اختر من القائمة، أو ضيفها من تبويب «جدول الأجور».'):'';
@@ -495,7 +492,7 @@ function hints(){kindFields();const IN=isIn();const SD=showDrv();
     const rt=(r.fare||0)+(r.labor||0)+(r.far||0);sum+=rt;f.querySelector('.d-rt').textContent=fmt(rt)});
   $('#addDrv').disabled=rows.length>=3;$('#tot').textContent=fmt(sum);
   {const c=curAdv();$('#save').disabled=saving||(!editing&&SD&&(!c||c.amount-spentOf(c.no)<=0))||(isAdmin&&!editing&&!viewOwner)}
-  const si2=$('#inv').value.trim()&&!IN&&!noTripOn()?trips.some(t=>t.inv===$('#inv').value.trim()&&t.status!=='مهملة'&&gid(t)!==editing):false;
+  const si2=formInvs().length&&!IN&&!noTripOn()?trips.some(t=>INV(t).some(v=>formInvs().includes(v))&&t.status!=='مهملة'&&gid(t)!==editing):false;
   $('#save').textContent=saving?'جارٍ الحفظ…':(sameG.length||si2)&&dupOk?'احفظ رغم التكرار':(!SD?(editing?'حفظ تعديل التسليم':'تثبيت تسليم الفاتورة'):stage2&&!IN?'حفظ الحساب':(editing?'حفظ التعديل':'حفظ الرحلة'));
 }
 
@@ -512,8 +509,11 @@ $('#area').addEventListener('keydown',e=>{const it=[...box.querySelectorAll('li[
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(box.hidden)openAreas();ai=(ai+(e.key==='ArrowDown'?1:-1)+it.length)%Math.max(it.length,1);it.forEach((l,i)=>l.classList.toggle('act',i===ai));it[ai]&&it[ai].scrollIntoView({block:'nearest'})}
   else if(e.key==='Enter'&&!box.hidden){e.preventDefault();const l=it[ai>=0?ai:0];if(l)pickArea(l.dataset.n)}
   else if(e.key==='Escape')closeAreas()});
-function resetForm(){$('#tf').reset();$('#date').value=today();editing=null;stage2=false;dupOk=false;$('#drvs').innerHTML='';addDriver();$('#formTitle').textContent='رحلة جديدة';$('#cancelEdit').hidden=true;hints()}
+function resetForm(){$('#tf').reset();$('#invx').innerHTML='';$('#date').value=today();editing=null;stage2=false;dupOk=false;$('#drvs').innerHTML='';addDriver();$('#formTitle').textContent='رحلة جديدة';$('#cancelEdit').hidden=true;hints()}
 $('#date').value=today();
+$('#addInv').addEventListener('click',()=>{addInv().focus();hints()});
+$('#invx').addEventListener('click',e=>{const b=e.target.closest('[data-rminv]');if(b){b.parentNode.remove();dupOk=false;hints()}});
+$('#invx').addEventListener('input',()=>{dupOk=false;hints()});
 ['trip','inv','area','wil','ltype','noTrip','prepDate'].forEach(i=>$('#'+i).addEventListener('input',()=>{dupOk=false;hints()}));
 document.querySelectorAll('input[name=kind]').forEach(r=>r.addEventListener('change',()=>{dupOk=false;hints()}));
 $('#drvs').addEventListener('input',()=>{dupOk=false;hints()});
@@ -531,8 +531,8 @@ $('#tf').addEventListener('submit',async e=>{
   if(rows.some(r=>(r.far||0)>MAXFAR)){msg('تعويض تنزيل المسافة البعيدة ما يتجاوز 10,000 لكل سائق.',true);return}
   if(new Set(names).size!==names.length){msg('نفس السائق مكرر بالفاتورة. اختر سائقاً مختلفاً لكل سطر.',true);return}
   const code=IN||$('#ltype').value!==''||noTripOn()?'':tripCode($('#trip').value);
-  const invN=$('#inv').value.trim();const dup=!IN&&!!code&&trips.some(t=>t.trip===code&&t.status!=='مهملة'&&t.kind!=='داخلي'&&gid(t)!==editing&&(!invN||!t.inv||t.inv===invN));
-  const invT=IN?'':$('#inv').value.trim();const dupInv=!!invT&&!noTripOn()&&trips.some(t=>t.inv===invT&&t.status!=='مهملة'&&gid(t)!==editing);
+  const dup=!IN&&!!code&&trips.some(t=>t.trip===code&&t.status!=='مهملة'&&t.kind!=='داخلي'&&gid(t)!==editing);
+  const fiT=IN?[]:formInvs();const dupInv=fiT.length>0&&!noTripOn()&&trips.some(t=>INV(t).some(v=>fiT.includes(v))&&t.status!=='مهملة'&&gid(t)!==editing);
   if((dup||dupInv)&&!dupOk){dupOk=true;hints();$('#save').textContent='احفظ رغم التكرار';msg((dup?'رقم الرحلة':'رقم الفاتورة')+' مسجّل سابقاً بإدخال ثاني (شوفه بالسجل). إذا متأكد إنه إدخال جديد اضغط «احفظ رغم التكرار».',true);return}
   const nid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   const grp=editing||nid();const olds=trips.filter(t=>gid(t)===grp);const first=olds[0];
@@ -542,9 +542,9 @@ $('#tf').addEventListener('submit',async e=>{
   if(SD&&first&&isPend(first)){const oa=advs.filter(a=>a.status==='مفتوحة'&&a.owner===owner).sort((a,b)=>a.no-b.no);const need=rows.reduce((x,r)=>x+(r.fare||0)+(r.labor||0)+(r.far||0),0);
     const pick=oa.find(a=>String(a.no)===String(first.adv)&&a.amount-spentOf(a.no)>=need)||oa.find(a=>a.amount-spentOf(a.no)>=need)||oa[oa.length-1];
     if(!pick){msg('لا توجد سلفة مفتوحة لصاحب الفاتورة. افتح سلفة أولاً.',true);return}advNo=String(pick.no)}
-  const inv=IN?'':$('#inv').value.trim();const keep=new Set();
+  const fiS=IN?[]:formInvs();const inv=fiS[0]||'';const invx=fiS.slice(1);const keep=new Set();
   const docs=(SD?rows:[{id:first?first.id:null,f:{dataset:{}}}]).map((r,i,arr)=>{const id=r.id||nid();r.f.dataset.id=id;keep.add(id);const old=trips.find(t=>t.id===id);
-    return {id,grp,n:i+1,cnt:arr.length,owner,ownerName,adv:advNo,stage:SD?'محسوبة':'تسليم',approved:old?!!old.approved:false,kind:IN?'داخلي':'توصيل',dir:IN?$('#dir').value:null,item:IN?$('#item').value.trim():null,date:$('#date').value,cust:IN?'':$('#cust').value.trim(),trip:code,inv,area:IN?'':$('#area').value.trim(),wil:IN?false:$('#wil').checked,san:IN?false:$('#ltype').value!=='',lt:IN?'':$('#ltype').value,noTrip:noTripOn(),prepDate:noTripOn()?$('#prepDate').value:null,due:IN?null:num($('#due').value),note:$('#note').value.trim(),
+    return {id,grp,n:i+1,cnt:arr.length,owner,ownerName,adv:advNo,stage:SD?'محسوبة':'تسليم',approved:old?!!old.approved:false,kind:IN?'داخلي':'توصيل',dir:IN?$('#dir').value:null,item:IN?$('#item').value.trim():null,date:$('#date').value,cust:IN?'':$('#cust').value.trim(),trip:code,inv,invx,area:IN?'':$('#area').value.trim(),wil:IN?false:$('#wil').checked,san:IN?false:$('#ltype').value!=='',lt:IN?'':$('#ltype').value,noTrip:noTripOn(),prepDate:noTripOn()?$('#prepDate').value:null,due:IN?null:num($('#due').value),note:$('#note').value.trim(),
       drv:r.drv||null,veh:r.veh||null,meter:r.meter??null,fare:r.fare??null,labor:r.labor??null,weight:r.weight??null,cart:r.cart??null,far:r.far??null,total:(r.fare||0)+(r.labor||0)+(r.far||0),
       status:old?old.status:'فعالة',by:old?old.by:me,at:old?old.at:Date.now(),editedAt:old?Date.now():null,audit:old&&old.meter===r.meter&&old.inv===inv?(old.audit||null):null}});
   const ao=advs.find(a=>String(a.no)===String(docs[0].adv));
@@ -562,7 +562,7 @@ function openTrip(tid,calc){const t0=trips.find(x=>x.id===tid);if(!t0)return;edi
   const grp=trips.filter(x=>gid(x)===editing).sort((a,b)=>(a.n||1)-(b.n||1));const t=grp[0];
   document.querySelector(`input[name=kind][value="${t.kind==='داخلي'?'داخلي':'توصيل'}"]`).checked=true;
   for(const k of ['date','cust','inv','area','note','item'])$('#'+k).value=t[k]??'';if(t.dir)$('#dir').value=t.dir;$('#wil').checked=!!t.wil;$('#ltype').value=t.lt||(t.san?'صحيات':'');$('#due').value=t.due??'';$('#noTrip').checked=!!t.noTrip;$('#prepDate').value=t.prepDate||'';
-  $('#trip').value=String(t.trip||'').replace(/^DLV-01-/,'');
+  $('#trip').value=String(t.trip||'').replace(/^DLV-01-/,'');$('#invx').innerHTML='';(t.invx||[]).forEach(v=>addInv(v));
   stage2=calc||!isPend(t);
   $('#drvs').innerHTML='';if(isPend(t)){addDriver({id:t.id})}else grp.forEach(x=>addDriver(x));
   $('#formTitle').textContent=isPend(t)&&calc?'حساب الفاتورة '+(t.inv||t.trip||''):t.kind==='داخلي'?'تعديل نقلة داخلية':'تعديل '+(t.trip||t.inv||'');$('#cancelEdit').hidden=false;location.hash='entry';hints();scrollTo({top:$('#v-entry').offsetTop-10,behavior:'smooth'})}
@@ -573,7 +573,7 @@ $('#rows').addEventListener('click',async e=>{
     try{for(const x of trips.filter(y=>gid(y)===gid(t0)))await db.collection('trips').doc(x.id).update(on?{approved:true,approvedAt:Date.now(),approvedBy:me}:{approved:false});msg(on?'تمت الموافقة على '+(t0.trip||t0.inv||'الإدخال'):'أُلغيت الموافقة')}catch(err){msg('تعذّر: '+(err&&err.message||err),true)}return}
   if(b.dataset.cp){const t0=trips.find(x=>x.id===b.dataset.cp);if(!t0)return;
     const drv=[...new Set(trips.filter(x=>gid(x)===gid(t0)).sort((a,c)=>(a.n||1)-(c.n||1)).map(x=>x.drv).filter(Boolean))].join('، ');
-    const txt=['رقم الرحلة: '+(t0.trip||(t0.noTrip?'بدون رقم (جدولة تجهيز '+(t0.prepDate||'')+')':'—')),'اسم الزبون: '+(t0.kind==='داخلي'?(t0.item||''):(t0.cust||'—')),'رقم الفاتورة: '+(t0.inv||'—'),'اسم السائق: '+(drv||'—')].join('\n');
+    const txt=['رقم الرحلة: '+(t0.trip||(t0.noTrip?'بدون رقم (جدولة تجهيز '+(t0.prepDate||'')+')':'—')),'اسم الزبون: '+(t0.kind==='داخلي'?(t0.item||''):(t0.cust||'—')),(INV(t0).length>1?'أرقام الفواتير: ':'رقم الفاتورة: ')+(INV(t0).join(' + ')||'—'),'اسم السائق: '+(drv||'—')].join('\n');
     let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){try{const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(e2){}}
     const old=b.textContent;b.textContent=ok?'✓ نُسخ':'تعذّر النسخ';setTimeout(()=>{b.textContent=old},1500);return}
   if(b.dataset.calc){openTrip(b.dataset.calc,true);return}
