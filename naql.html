@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-13.9">
+<meta name="app-version" content="2026-12-13.10">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -27,6 +27,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .scroll{overflow-x:auto}
 [hidden]{display:none!important}
 #drvWrap.s1 fieldset.dr .f:not(.f-drv){display:none}
+#drvWrap.inx fieldset.dr .f:not(.f-drv):not(.f-fare){display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -43,7 +44,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <form id="lf" autocomplete="on">
     <h1>سلفة النقل · كربلاء</h1>
     <p>سجّل دخولك باسم المستخدم وكلمة المرور.</p>
-    <p style="font-size:12px">الإصدار 2026-12-13.9</p>
+    <p style="font-size:12px">الإصدار 2026-12-13.10</p>
     <label>اسم المستخدم<input id="lu" autocomplete="username" required></label>
     <label>كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label>
     <div id="lerr" role="alert"></div>
@@ -460,7 +461,7 @@ function addDriver(v){const box=$('#drvs');if(box.children.length>=3)return;v=v|
 <div class="f f-drv"><label>السائق</label><select class="d-drv" required>${dopt()}</select><small class="d-dh"></small></div>
 <div class="f"><label>وسيلة النقل</label><select class="d-veh" required><option value="">اختر</option><option>كيا</option><option>ستوتة</option><option>تكسي</option><option>كرين</option><option>تريلة</option></select></div>
 <div class="f w-meter"><label>المترية (م²)</label><input class="d-meter" inputmode="decimal"></div>
-<div class="f"><label>أجرة النقل</label><input class="d-fare" inputmode="numeric" required><small class="d-fh"></small></div>
+<div class="f f-fare"><label>أجرة النقل</label><input class="d-fare" inputmode="numeric" required><small class="d-fh"></small></div>
 <div class="f w-labor"><label>أجور التحميل</label><input class="d-labor" inputmode="numeric"></div>
 <div class="f"><label>تنزيل مسافة بعيدة (تعويض)</label><input class="d-far" inputmode="numeric" placeholder="فارغ إذا ما أكو"><small>الحد الأقصى 10,000</small></div>
 <div class="f w-weight"><label>الوزن (كغم)</label><input class="d-weight" inputmode="decimal" placeholder="اختياري"></div>
@@ -471,9 +472,10 @@ function addDriver(v){const box=$('#drvs');if(box.children.length>=3)return;v=v|
   g('drv').value=v.drv||'';g('veh').value=v.veh||'';for(const k of ['meter','fare','labor','far','weight','cart'])g(k).value=v[k]??'';
   box.append(f);hints()}
 function rowsData(){return [...$('#drvs').children].map(f=>{const g=c=>f.querySelector('.d-'+c);const veh=g('veh').value,l=LIGHT(veh),sn=$('#ltype').value!==''&&!isIn();
+  if(isIn())return {f,id:f.dataset.id||null,drv:g('drv').value,veh:null,meter:null,fare:num(g('fare').value),labor:null,weight:null,far:null,cart:null};
   return {f,id:f.dataset.id||null,drv:g('drv').value,veh,meter:l||sn?null:num(g('meter').value),fare:num(g('fare').value),labor:l||sn?null:num(g('labor').value),weight:l||sn?null:num(g('weight').value),far:num(g('far').value),cart:veh==='تكسي'?num(g('cart').value):null}})}
 function hints(){kindFields();const IN=isIn();const SD=showDrv();
-  const S1=!SD&&!IN;$('#drvWrap').hidden=false;$('#drvWrap').classList.toggle('s1',S1);$('#totTxt').hidden=!SD;document.querySelectorAll('fieldset.dr').forEach(f=>{f.disabled=false;f.querySelectorAll('input,select').forEach(el=>{if(!el.classList.contains('d-drv'))el.disabled=S1})});
+  const S1=!SD&&!IN;$('#drvWrap').hidden=false;$('#drvWrap').classList.toggle('s1',S1);$('#drvWrap').classList.toggle('inx',IN);$('#totTxt').hidden=!SD;document.querySelectorAll('fieldset.dr').forEach(f=>{f.disabled=false;f.querySelectorAll('input,select').forEach(el=>{if(!el.classList.contains('d-drv'))el.disabled=S1||(IN&&!el.classList.contains('d-fare'))})});
   $('#stageInfo').innerHTML=IN?'نقل داخلي: السائق والأجور تنكتب هسه.':SD?'<span style="color:var(--pr)">المرحلة الثانية · الحساب:</span> اكتب السواق ووسيلة النقل والأجور.':'<span style="color:var(--amb)">المرحلة الأولى · تسليم الفاتورة:</span> ثبّت بيانات الفاتورة واسم السائق. وسيلة النقل والأجور تنضاف بمرحلة الحساب من قائمة «بانتظار الحساب».';
   const code=IN||$('#ltype').value!==''||noTripOn()?'':tripCode($('#trip').value);const h=$('#tripHint');
   const sameG=code&&$('#trip').value?[...new Map(trips.filter(t=>t.trip===code&&t.status!=='مهملة'&&gid(t)!==editing).map(t=>[gid(t),t])).values()]:[];
