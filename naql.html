@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-13.10">
+<meta name="app-version" content="2026-12-13.11">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <form id="lf" autocomplete="on">
     <h1>سلفة النقل · كربلاء</h1>
     <p>سجّل دخولك باسم المستخدم وكلمة المرور.</p>
-    <p style="font-size:12px">الإصدار 2026-12-13.10</p>
+    <p style="font-size:12px">الإصدار 2026-12-13.11</p>
     <label>اسم المستخدم<input id="lu" autocomplete="username" required></label>
     <label>كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label>
     <div id="lerr" role="alert"></div>
@@ -68,14 +68,15 @@ header{border-bottom:3px solid var(--ink)}
 .advbox .row{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mut)}.advbox .row b{color:var(--ink);font-variant-numeric:tabular-nums}
 #advBanner{margin-top:12px;padding:14px 16px;border-radius:8px;font-weight:600;font-size:17px}
 #advBanner.out{background:var(--red);color:#fff}#advBanner.low{border:2px solid var(--amb);color:var(--amb)}#advBanner.none{border:2px dashed var(--line);color:var(--mut)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0;margin-top:18px;border-top:1px solid var(--line);border-inline-start:1px solid var(--line)}
-.kpi{background:var(--bg);padding:12px 14px;border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line)}
-.kpi b{display:block;font-size:clamp(20px,2.4vw,26px);font-variant-numeric:tabular-nums;white-space:nowrap}
-.kpi span{color:var(--mut);font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:0;margin-top:12px;border-top:1px solid var(--line);border-inline-start:1px solid var(--line)}
+.kpi{background:var(--bg);padding:6px 10px;border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line)}
+.kpi b{display:block;font-size:clamp(15px,1.6vw,18px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{color:var(--mut);font-size:12px;line-height:1.3;display:block}
 .kpi.bad b{color:var(--red)}.kpi.warn b{color:var(--amb)}
-nav{display:flex;gap:4px;margin-top:18px;flex-wrap:wrap}
-nav a{padding:10px 16px;border-radius:8px 8px 0 0;text-decoration:none;color:var(--mut);font-weight:600;border:1px solid transparent;border-bottom:0}
-nav a.on{color:var(--ink);border-color:var(--ink);background:var(--bg);margin-bottom:-3px;border-bottom:3px solid var(--bg)}
+nav{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap;border-bottom:3px solid var(--pr);padding-bottom:0}
+nav a{padding:14px 24px;border-radius:10px 10px 0 0;text-decoration:none;color:var(--pr);background:#e3eef8;font-weight:700;font-size:18px;border:0;transition:background .15s}
+nav a:hover{background:#cfe1f2}
+nav a.on{color:#fff;background:var(--pr);box-shadow:0 -2px 6px rgba(11,79,138,.25)}
 #msg{margin-top:10px;font-size:14px;color:var(--mut)}#msg.err{color:var(--red)}
 </style>
 <header class="band"><div class="wrap">
