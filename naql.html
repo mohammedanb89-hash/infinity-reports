@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-13.11">
+<meta name="app-version" content="2026-12-13.12">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <form id="lf" autocomplete="on">
     <h1>سلفة النقل · كربلاء</h1>
     <p>سجّل دخولك باسم المستخدم وكلمة المرور.</p>
-    <p style="font-size:12px">الإصدار 2026-12-13.11</p>
+    <p style="font-size:12px">الإصدار 2026-12-13.12</p>
     <label>اسم المستخدم<input id="lu" autocomplete="username" required></label>
     <label>كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label>
     <div id="lerr" role="alert"></div>
@@ -182,6 +182,12 @@ td .mini{min-height:36px;padding:0 10px;font-size:14px;margin:2px}
 .logt{table-layout:fixed;width:100%}
 .logt th:nth-child(1){width:11%}.logt th:nth-child(2){width:12%}.logt th:nth-child(3){width:17%}.logt th:nth-child(4){width:14%}.logt th:nth-child(5){width:14%}.logt th:nth-child(6){width:20%}.logt th:nth-child(7){width:12%}
 .logt td{overflow-wrap:anywhere}.logt .sm{font-size:12.5px;color:var(--mut);line-height:1.45}.logt .nw{white-space:nowrap}
+tr.adone>td{background:#e7f6ec}tr.awip>td{background:#fff6d6}
+tr.adone>td:first-child{box-shadow:inset -4px 0 0 #1f8a4c}tr.awip>td:first-child{box-shadow:inset -4px 0 0 #d4a106}
+.mini.b-cp{background:#eef2f7;color:#334155;border-color:#94a3b8}
+.mini.b-ed{background:#fff1dc;color:#9a5300;border-color:#e59b3a}
+.mini.b-vo{background:#fde8e8;color:#b42318;border-color:#ef8a8a}
+.mini.b-cp:hover{background:#e2e8f0}.mini.b-ed:hover{background:#ffe4bd}.mini.b-vo:hover{background:#fbd5d5}
 .logt .ab{display:flex;flex-direction:column;gap:4px}.logt .ab .mini{margin:0;width:100%;padding:0 6px}.logt .ab .tag{white-space:normal;margin:0}
 .logbox::-webkit-scrollbar{height:14px;width:12px}.logbox::-webkit-scrollbar-thumb{background:#9aa3b2;border-radius:7px}.logbox::-webkit-scrollbar-track{background:var(--pan)}
 @media(max-width:700px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}td.n{text-align:start}}
@@ -312,7 +318,7 @@ function renderAdv(){
   const ro=advs.filter(a=>a.status==='مفتوحة للتعديل'&&(!scopeOwner()||a.owner===scopeOwner()));if(ro.length&&bn.hidden){bn.hidden=false;bn.className='low';bn.textContent='✎ السلفة '+ro.map(a=>a.no).join('، ')+' مفتوحة للتعديل: صحّح الأخطاء من «السجل والتدقيق» (اختار رقم السلفة)، بعدين اضغط «إغلاق بعد التصحيح» بتبويب السلف.'}
   const vis=advs.filter(a=>!scopeOwner()||a.owner===scopeOwner());
   const mx=vis.reduce((m,a)=>Math.max(m,a.no||0),0);$('#afNo').placeholder=mx?String(mx+1):'مثلاً 191';
-  $('#arows').innerHTML=vis.length?vis.slice().sort((a,b)=>b.no-a.no).map(a=>{const sp=spentOf(a.no);return `<tr><td class="n"><b>${esc(a.no)}</b></td><td>${esc(a.ownerName||nameOf(a.owner))}</td><td class="n">${esc(a.opened||'')}</td><td class="n">${esc(fmt(a.amount))}</td><td class="n">${esc(fmt(sp))}</td><td class="n">${esc(fmt(a.amount-sp))}</td><td><span class="tag ${a.status==='مفتوحة'?(a.amount-sp<=0?'bad':'ok'):(ADVST[a.status]||['mut'])[0]}">${a.status==='مفتوحة'?(a.amount-sp<=0?'خلصت':'مفتوحة'):esc((ADVST[a.status]||['',a.status])[1])}</span>${a.closed?`<div style="font-size:12px;color:var(--mut)">أُغلقت ${esc(a.closed)}</div>`:''}${a.postedAt?`<div style="font-size:12px;color:var(--mut)">رُحّلت ${esc(a.postedAt)}</div>`:''}</td><td style="white-space:nowrap">${canEdit?`<button class="mini" data-ae="${esc(a.id)}">تعديل المبلغ</button>`:''}${(a.status==='مفتوحة'||a.status==='مفتوحة للتعديل')&&(canEdit||a.owner===me)?`<button class="mini${a.amount-sp<=0||a.status==='مفتوحة للتعديل'?' pri':''}" data-ac="${esc(a.id)}">${a.status==='مفتوحة للتعديل'?'إغلاق بعد التصحيح':'إغلاق السلفة'}</button>`:''}${canEdit&&['مغلقة','مرحّلة','مدققة'].includes(a.status)?`<button class="mini" data-reopen="${esc(a.id)}">فتح للتعديل</button>`:''}${a.reopenedAt?`<div style="font-size:12px;color:var(--mut)">فُتحت للتعديل ${esc(a.reopenedAt)}</div>`:''}${canEdit&&a.status==='مغلقة'?`<button class="mini pri" data-post="${esc(a.id)}">ترحيل للتدقيق</button>`:''}${canEdit&&a.status==='مرحّلة'?`<button class="mini" data-unpost="${esc(a.id)}">إلغاء الترحيل</button>`:''}${a.prevAmount!=null?`<div style="font-size:12px;color:var(--mut)">عُدّل من ${esc(fmt(a.prevAmount))} بتاريخ ${esc(a.amountEditedAt||'')}</div>`:''}</td></tr>`}).join(''):'<tr><td colspan="8" class="empty">لا توجد سلف بعد.</td></tr>';
+  $('#arows').innerHTML=vis.length?vis.slice().sort((a,b)=>b.no-a.no).map(a=>{const sp=spentOf(a.no);return `<tr class="${a.status==='مدققة'?'adone':'awip'}"><td class="n"><b>${esc(a.no)}</b></td><td>${esc(a.ownerName||nameOf(a.owner))}</td><td class="n">${esc(a.opened||'')}</td><td class="n">${esc(fmt(a.amount))}</td><td class="n">${esc(fmt(sp))}</td><td class="n">${esc(fmt(a.amount-sp))}</td><td><span class="tag ${a.status==='مفتوحة'?(a.amount-sp<=0?'bad':'ok'):(ADVST[a.status]||['mut'])[0]}">${a.status==='مفتوحة'?(a.amount-sp<=0?'خلصت':'مفتوحة'):esc((ADVST[a.status]||['',a.status])[1])}</span>${a.closed?`<div style="font-size:12px;color:var(--mut)">أُغلقت ${esc(a.closed)}</div>`:''}${a.postedAt?`<div style="font-size:12px;color:var(--mut)">رُحّلت ${esc(a.postedAt)}</div>`:''}</td><td style="white-space:nowrap">${canEdit?`<button class="mini" data-ae="${esc(a.id)}">تعديل المبلغ</button>`:''}${(a.status==='مفتوحة'||a.status==='مفتوحة للتعديل')&&(canEdit||a.owner===me)?`<button class="mini${a.amount-sp<=0||a.status==='مفتوحة للتعديل'?' pri':''}" data-ac="${esc(a.id)}">${a.status==='مفتوحة للتعديل'?'إغلاق بعد التصحيح':'إغلاق السلفة'}</button>`:''}${canEdit&&['مغلقة','مرحّلة','مدققة'].includes(a.status)?`<button class="mini" data-reopen="${esc(a.id)}">فتح للتعديل</button>`:''}${a.reopenedAt?`<div style="font-size:12px;color:var(--mut)">فُتحت للتعديل ${esc(a.reopenedAt)}</div>`:''}${canEdit&&a.status==='مغلقة'?`<button class="mini pri" data-post="${esc(a.id)}">ترحيل للتدقيق</button>`:''}${canEdit&&a.status==='مرحّلة'?`<button class="mini" data-unpost="${esc(a.id)}">إلغاء الترحيل</button>`:''}${a.prevAmount!=null?`<div style="font-size:12px;color:var(--mut)">عُدّل من ${esc(fmt(a.prevAmount))} بتاريخ ${esc(a.amountEditedAt||'')}</div>`:''}</td></tr>`}).join(''):'<tr><td colspan="8" class="empty">لا توجد سلف بعد.</td></tr>';
 }
 
 /* ---------- checks ---------- */
@@ -384,14 +390,15 @@ function renderLog(){
   list=list.map(t=>({t,is:issues(t,C)})).filter(x=>(!only||isBad(x.is))&&(!q||na([x.t.cust,x.t.trip,INV(x.t).join(' '),x.t.drv,x.t.area,x.t.item,x.t.dir,x.t.kind,x.t.ownerName].join(' ')).includes(q)));
   list.sort((a,b)=>(b.t.date||'').localeCompare(a.t.date||'')||(b.t.at||0)-(a.t.at||0));
   $('#rows').innerHTML=list.length?list.map(({t,is})=>{const sm=(x)=>x?`<div class="sm">${x}</div>`:'';const money=[t.fare!=null?'نقل '+fmt(t.fare):'',t.labor?'تحميل '+fmt(t.labor):'',t.far?'تعويض '+fmt(t.far):''].filter(Boolean).join(' · ');const qty=[t.meter!=null?fmt(t.meter)+' م²':'',t.weight!=null?fmt(t.weight)+' كغم':'',t.cart!=null?fmt(t.cart)+' كرتون':''].filter(Boolean).join(' · ');
-  return `<tr class="${t.status==='مهملة'?'void':''}">
+  const ast=(advs.find(a=>String(a.no)===String(t.adv))||{}).status;
+  return `<tr class="${t.status==='مهملة'?'void':ast==='مدققة'?'adone':'awip'}">
 <td><b class="nw">${esc(t.date)}</b>${sm('سلفة '+esc(t.adv||'—'))}${isAdmin?sm(esc(t.ownerName||nameOf(t.owner))):''}</td>
 <td>${t.kind==='داخلي'?'<span class="tag mut">نقل داخلي</span>':`<b class="nw" dir="ltr">${esc(t.trip||'—')}</b>`}${t.inv?sm((INV(t).length>1?'فواتير ':'فاتورة ')+esc(INV(t).join(' + '))):''}</td>
 <td><b>${esc(t.kind==='داخلي'?t.item:t.cust)}</b>${sm(esc(t.kind==='داخلي'?t.dir:t.area))}${t.due?`<div class="sm" style="color:var(--amb)">باقي على الزبون ${esc(fmt(t.due))}</div>`:''}</td>
 <td>${t.drv?`<b>${esc(t.drv)}</b>`:'<span class="sm">—</span>'}${sm(esc(t.veh||''))}${t.cnt>1?sm('سائق '+esc(t.n)+' من '+esc(t.cnt)):''}</td>
 <td><b class="nw">${esc(fmt(t.total))}</b>${sm(esc(money))}${sm(esc(qty))}</td>
 <td>${is.map(x=>`<span class="tag ${x[0]}">${esc(x[1])}</span>`).join('')}${t.note?`<div class="sm">${esc(t.note)}</div>`:''}</td>
-<td class="acts2"><div class="ab"><button class="mini" data-cp="${esc(t.id)}">نسخ</button>${isPend(t)&&t.status!=='مهملة'&&(canEdit||!lockE(t))?`<button class="mini pri" data-calc="${esc(t.id)}">الحساب</button>`:''}${isAdmin&&!isPend(t)&&t.status!=='مهملة'?(t.approved?`<button class="mini" data-unok="${esc(t.id)}" title="إلغاء الموافقة">✓ مقبولة</button>`:`<button class="mini pri" data-ok="${esc(t.id)}">موافق</button>`):''}${canEdit||!lockE(t)?`<button class="mini" data-ed="${esc(t.id)}">تعديل</button><button class="mini" data-vo="${esc(t.id)}">${t.status==='مهملة'?'تفعيل':'إهمال'}</button>`:`<span class="tag mut">${t.approved?'مقبولة':t.audit?'مدقّقة':'السلفة مغلقة'} · مقفلة</span>`}</div></td></tr>`}).join('')
+<td class="acts2"><div class="ab"><button class="mini b-cp" data-cp="${esc(t.id)}">نسخ</button>${isPend(t)&&t.status!=='مهملة'&&(canEdit||!lockE(t))?`<button class="mini pri" data-calc="${esc(t.id)}">الحساب</button>`:''}${isAdmin&&!isPend(t)&&t.status!=='مهملة'?(t.approved?`<button class="mini" data-unok="${esc(t.id)}" title="إلغاء الموافقة">✓ مقبولة</button>`:`<button class="mini pri" data-ok="${esc(t.id)}">موافق</button>`):''}${canEdit||!lockE(t)?`<button class="mini b-ed" data-ed="${esc(t.id)}">تعديل</button><button class="mini b-vo" data-vo="${esc(t.id)}">${t.status==='مهملة'?'تفعيل':'إهمال'}</button>`:`<span class="tag mut">${t.approved?'مقبولة':t.audit?'مدقّقة':'السلفة مغلقة'} · مقفلة</span>`}</div></td></tr>`}).join('')
   :`<tr><td colspan="7" class="empty">${st.length?'لا توجد رحلات تطابق العرض الحالي':'لم تُسجَّل رحلات بعد. ابدأ من تبويب «إدخال رحلة».'}</td></tr>`;
 }
 
