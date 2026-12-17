@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-17.1">
+<meta name="app-version" content="2026-12-17.2">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -88,7 +88,7 @@ nav a.on{color:#fff;background:var(--pr);box-shadow:0 -2px 6px rgba(11,79,138,.2
     <div class="advbox" id="advbox"></div>
   </div>
   <div class="kpis" id="kpis"></div>
-  <nav><a href="#entry" data-v="entry">إدخال رحلة</a><a href="#log" data-v="log">السجل والتدقيق</a><a href="#rates" data-v="rates">جدول الأجور</a><a href="#advs" data-v="advs">السلف</a><a href="#users" data-v="users" id="navUsers" hidden>المستخدمين</a></nav>
+  <nav><a href="#entry" data-v="entry">إدخال رحلة</a><a href="#log" data-v="log">السجل والتدقيق</a><a href="#rates" data-v="rates">جدول الأجور</a><a href="#advs" data-v="advs">السلف</a><a href="#dmg" data-v="dmg" id="navDmg" hidden>التالف</a><a href="#users" data-v="users" id="navUsers" hidden>المستخدمين</a></nav>
   <div id="advBanner" hidden></div>
   <style>
   #alerts{margin-top:14px;border:2px solid var(--red);border-radius:10px;overflow:hidden}
@@ -297,6 +297,34 @@ tr.adone>td:first-child{box-shadow:inset -4px 0 0 #1f8a4c}tr.awip>td:first-child
   </form>
   <div class="scroll"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحية</th><th>رحلات</th><th></th></tr></thead><tbody id="urows"></tbody></table></div>
 </section>
+
+<style>
+.dtabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+.dtabs button{min-height:42px;padding:0 16px;font-weight:700;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.dtabs button.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.dtabs button b{display:inline-block;min-width:1.6em;margin-inline-start:6px;border-radius:9px;background:var(--pan);color:var(--ink);padding:0 6px;font-size:13px}
+.dtabs button.on b{background:#fff;color:var(--pr)}
+.dkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin-bottom:14px}
+.dkpis div{border:1px solid var(--line);border-radius:8px;padding:10px 12px}.dkpis small{display:block;color:var(--mut);font-size:13px}.dkpis b{font-size:20px;font-variant-numeric:tabular-nums}
+.dmgt td.doc{white-space:nowrap}.dmgt .sm{font-size:12.5px;color:var(--mut)}
+.dmgt tfoot td{font-weight:700;border-top:2px solid var(--ink)}
+.pct{font-weight:700}.pct.hi{color:var(--red)}.pct.md{color:var(--amb)}.pct.no{color:var(--mut);font-weight:400}
+#dmgSync{font-size:13px;color:var(--mut);margin:0 0 10px}
+</style>
+<section class="view" id="v-dmg">
+  <h2 style="font-size:24px">التالف المخزني · كربلاء</h2>
+  <p id="dmgSync"></p>
+  <div class="dtabs" role="tablist"><button type="button" data-dt="ok" class="on" role="tab">التالف المعتمد <b id="dtOkN">0</b></button><button type="button" data-dt="pend" role="tab">بانتظار الموافقة <b id="dtPendN">0</b></button></div>
+  <div class="tools">
+    <label>الشهر <select id="dmgMonth"></select></label>
+    <input type="search" id="dmgQ" placeholder="ابحث برمز المادة أو اسمها أو الصنف أو رقم المستند">
+    <label><input type="checkbox" id="dmgOut"> ما سبقه إخراج فقط</label>
+    <button type="button" id="dmgPrint">🖨 طباعة</button>
+  </div>
+  <div class="dkpis" id="dmgK"></div>
+  <div class="scroll logbox"><table class="stack dmgt"><thead><tr><th>المستند / التاريخ</th><th>المادة</th><th>الصنف</th><th>كمية التالف</th><th>الكلفة</th><th>المبلغ الإجمالي</th><th>عدد الإخراجات<br><span class="sm">أسبوع قبل التالف</span></th><th>كمية الإخراجات<br><span class="sm">أسبوع قبل التالف</span></th><th>نسبة التالف من الإخراج</th></tr></thead><tbody id="dmgRows"></tbody><tfoot id="dmgFoot"></tfoot></table></div>
+  <p style="font-size:13px;color:var(--mut)">المصدر «موارد»: شاشة الاتلاف المخزني، وتقرير حركة مادة مخزنية. الإخراجات للمادة نفسها ومن مخزن الإتلاف نفسه، من يوم الإتلاف إلى 7 أيام قبله، بتاريخ الحركة المخزنية. المستند المعلَّم «موافق» في «موارد» يظهر في التالف المعتمد، وغيره في بانتظار الموافقة.</p>
+</section>
 </div></main>
 
 <script type="module">
@@ -488,7 +516,7 @@ $('#alerts').addEventListener('click',e=>{const b=e.target.closest('button');if(
 function renderPending(){const el=$('#pend');const P=[...new Map(scopedTrips().filter(t=>isPend(t)&&t.status!=='مهملة').map(t=>[gid(t),t])).values()].sort((a,b)=>(a.at||0)-(b.at||0));
   el.hidden=!P.length;if(!P.length){el.innerHTML='';return}
   el.innerHTML=`<div class="ph">⏳ فواتير بانتظار الحساب (${P.length}) · اضغط «الحساب» لإضافة وسيلة النقل والأجور</div><ul>`+P.map(t=>`<li><div><b>${esc(INV(t).join(' + ')||t.trip||'')}</b> · ${esc(t.cust||'')} · ${esc(t.area||'')}<small>${esc([t.date,t.lt,t.trip,isAdmin?t.ownerName:''].filter(Boolean).join(' · '))}<br><span style="color:var(--pr);font-weight:600">${(()=>{const dn=trips.filter(x=>gid(x)===gid(t)&&x.status!=='مهملة').map(x=>x.drv).filter(Boolean);return dn.length?'السائق: '+esc(dn.join(' + ')):'<span style="color:var(--red,#c00)">⚠ بدون سائق</span>'})()}</span>${''}</small></div><button type="button" class="mini pri" data-calc="${esc(t.id)}" style="min-height:38px">الحساب</button></li>`).join('')+'</ul>'}
-function renderAll(){renderUsers();renderAdv();kpis();renderAlerts();renderPending();renderLog();renderRates();renderDrivers();hints()}
+function renderAll(){renderUsers();renderAdv();kpis();renderAlerts();renderPending();renderLog();renderRates();renderDrivers();hints();renderDmg()}
 
 /* ---------- entry form ---------- */
 const isIn=()=>document.querySelector('input[name=kind]:checked').value==='داخلي';
@@ -714,7 +742,7 @@ $('#ownerF').addEventListener('input',()=>{viewOwner=$('#ownerF').value;if(viewO
 $('#printLog').addEventListener('click',()=>{const sel=$('#advF').value||adv;const all=$('#allAdv').checked;const o=scopeOwner();
   $('#printHead').innerHTML='<h2>سجل سلفة النقل · فرع كربلاء'+(all?' · كل السلف':sel?' · سلفة '+esc(sel):'')+'</h2><div>'+[o?'المدخل: '+esc(nameOf(o)):'',$('#q').value?'بحث: '+esc($('#q').value):'',$('#onlyBad').checked?'المشاكل فقط':'',esc($('#logCount').textContent),'تاريخ الطباعة: '+today()].filter(Boolean).join(' · ')+'</div>';window.print()});
 ['q','onlyBad'].forEach(i=>$('#'+i).addEventListener('input',renderLog));['allAdv','advF'].forEach(i=>$('#'+i).addEventListener('input',()=>{renderAdv();kpis();renderLog()}));
-function route(){const ok=['entry','log','rates','advs'].concat(isAdmin?['users']:[]);const v=ok.includes(location.hash.slice(1))?location.hash.slice(1):'entry';
+function route(){const ok=['entry','log','rates','advs'].concat(isAdmin?['users','dmg']:[]);const v=ok.includes(location.hash.slice(1))?location.hash.slice(1):'entry';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
 addEventListener('hashchange',route);
 
@@ -735,6 +763,34 @@ const instBtns=()=>document.querySelectorAll('.inst');
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;instBtns().forEach(b=>b.hidden=false)});
 addEventListener('appinstalled',()=>{instBtns().forEach(b=>b.hidden=true);msg('تم تنزيل التطبيق. تلگاه على سطح المكتب.')});
 instBtns().forEach(b=>b.addEventListener('click',async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;instBtns().forEach(x=>x.hidden=true)}));
+/* ---------- damage (التالف) ---------- */
+const MAW='https://infinitygroup.erp-iraq.com';let dmg=[],dmgTab='ok',dmgMeta=null;
+const dNum=n=>n==null||n===''?'':Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+function dmgLines(tab){return dmg.filter(d=>!d.deleted&&(tab==='ok'?d.approved:!d.approved)).flatMap(d=>(d.lines||[]).map(l=>({d,l})))}
+function renderDmg(){if(!isAdmin||!$('#dmgRows'))return;
+  const okN=dmg.filter(d=>!d.deleted&&d.approved).length,pN=dmg.filter(d=>!d.deleted&&!d.approved).length;$('#dtOkN').textContent=okN;$('#dtPendN').textContent=pN;
+  const nv=$('#navDmg');if(nv)nv.innerHTML='التالف'+(pN?` <span class="tag warn" style="margin:0">${pN} بانتظار</span>`:'');
+  $('#dmgSync').textContent=dmgMeta?('آخر تحديث من «موارد»: '+new Date(dmgMeta.at).toLocaleString('en-GB')+' · الفترة '+(dmgMeta.from||'')+' إلى '+(dmgMeta.to||'')):'لم يُحدَّث من «موارد» بعد.';
+  const ms=[...new Set(dmg.filter(d=>!d.deleted).map(d=>(d.date||'').slice(0,7)))].sort().reverse();const sel=$('#dmgMonth'),cur=sel.value;
+  sel.innerHTML='<option value="">كل الأشهر</option>'+ms.map(m=>`<option value="${m}">${m}</option>`).join('');sel.value=ms.includes(cur)?cur:(cur===''&&sel.dataset.touched?'':(ms[0]||''));
+  const q=na($('#dmgQ').value),m=sel.value,onlyOut=$('#dmgOut').checked;
+  const L=dmgLines(dmgTab).filter(({d,l})=>(!m||(d.date||'').startsWith(m))&&(!onlyOut||l.outN>0)&&(!q||na([d.no,l.part,l.name,l.cat].join(' ')).includes(q))).sort((a,b)=>(b.d.date||'').localeCompare(a.d.date||'')||String(b.d.no).localeCompare(String(a.d.no)));
+  const pc=l=>l.outQty>0?l.qty/l.outQty*100:null;
+  $('#dmgRows').innerHTML=L.length?L.map(({d,l})=>{const p=pc(l);return `<tr><td class="doc" data-l="المستند"><b>${esc(String(d.no).replace('DAM-01-2026-',''))}</b><div class="sm">${esc(d.date)} · ${esc(d.wh||'')}</div></td><td data-l="المادة"><b>${esc(l.part)}</b><div class="sm">${esc(l.name)}</div>${l.note?`<div class="sm" style="color:var(--red)">⚠ ${esc(l.note)}</div>`:''}</td><td data-l="الصنف">${esc(l.cat||'—')}</td><td class="n" data-l="كمية التالف">${dNum(l.qty)} ${esc(l.unit||'')}</td><td class="n" data-l="الكلفة">${fmt(Math.round(l.cost||0))}</td><td class="n" data-l="المبلغ الإجمالي"><b>${fmt(Math.round(l.tc||0))}</b></td><td class="n" data-l="عدد الإخراجات" title="${esc(l.outDocs||'')}">${l.outN||0}${l.gap!=null?`<div class="sm">أقربها قبل ${l.gap===0?'نفس اليوم':l.gap+' يوم'}</div>`:''}</td><td class="n" data-l="كمية الإخراجات">${l.outQty?dNum(l.outQty)+' '+esc(l.unit||''):'—'}</td><td class="n" data-l="النسبة">${p==null?'<span class="pct no">لا إخراج</span>':`<span class="pct ${p>=50?'hi':p>=20?'md':''}">${dNum(Math.round(p*10)/10)}%</span>`}</td></tr>`}).join(''):`<tr><td colspan="9" class="empty">${dmgTab==='ok'?'لا يوجد تالف معتمد بهذا الفلتر':'لا يوجد تالف بانتظار الموافقة'}</td></tr>`;
+  const sum=f=>L.reduce((s,x)=>s+(f(x)||0),0),tot=sum(x=>x.l.tc),wo=sum(x=>x.l.outN>0?x.l.tc:0),docs=new Set(L.map(x=>x.d.no)).size;
+  $('#dmgFoot').innerHTML=L.length?`<tr><td colspan="5">المجموع: ${docs} مستند · ${L.length} سطر</td><td class="n">${fmt(Math.round(tot))}</td><td colspan="3"></td></tr>`:'';
+  $('#dmgK').innerHTML=[['المستندات',docs],['الأسطر',L.length],['المبلغ الإجمالي',fmt(Math.round(tot))],['ما سبقه إخراج خلال أسبوع',fmt(Math.round(wo))+(tot?' ('+Math.round(wo/tot*100)+'%)':'')]].map(k=>`<div><small>${k[0]}</small><b>${k[1]}</b></div>`).join('')}
+document.querySelectorAll('[data-dt]').forEach(b=>b.addEventListener('click',()=>{dmgTab=b.dataset.dt;document.querySelectorAll('[data-dt]').forEach(x=>x.classList.toggle('on',x===b));renderDmg()}));
+['dmgQ','dmgOut'].forEach(i=>$('#'+i).addEventListener('input',renderDmg));$('#dmgMonth').addEventListener('input',e=>{e.target.dataset.touched=1;renderDmg()});
+$('#dmgPrint').addEventListener('click',()=>{$('#printHead').innerHTML='';window.print()});
+async function saveDmg(p){if(!isAdmin)throw new Error('not admin');let n=0,del=0;
+  for(const d of p.docs||[]){if(!d||!/^DAM-[\w-]+$/.test(String(d.no)))continue;if(d.deleted){if(dmg.some(x=>x.id===d.no)){await deleteDoc(doc(fs,'damage',d.no));del++}continue}
+    await setDoc(doc(fs,'damage',d.no),{no:d.no,date:d.date,wh:d.wh||'',approved:!!d.approved,approvedDate:d.approvedDate||'',createdBy:d.createdBy||'',editedBy:d.editedBy||'',updateDate:d.updateDate||'',lines:(d.lines||[]).map(l=>({part:String(l.part||''),name:String(l.name||''),cat:String(l.cat||''),unit:String(l.unit||''),qty:+l.qty||0,cost:+l.cost||0,tc:+l.tc||0,outN:+l.outN||0,outQty:+l.outQty||0,gap:l.gap==null?null:+l.gap,outDocs:String(l.outDocs||''),note:String(l.note||'')})),syncedAt:Date.now()});n++}
+  await setDoc(doc(fs,'damageMeta','last'),{at:Date.now(),from:p.from||'',to:p.to||'',n,del});return {n,del}}
+addEventListener('message',async e=>{if(e.origin!==MAW||!e.data||e.data.type!=='naql-dmg-data')return;
+  try{const r=await saveDmg(e.data);e.source.postMessage({type:'naql-dmg-done',...r},MAW);msg('حُدِّث التالف من «موارد»: '+r.n+' مستند.');location.hash='#dmg'}
+  catch(err){e.source.postMessage({type:'naql-dmg-done',error:String(err&&err.message||err)},MAW)}});
+function dmgReady(){if(isAdmin&&window.opener)try{window.opener.postMessage({type:'naql-dmg-ready'},MAW)}catch(e){}}
 /* ---------- auth ---------- */
 $('#lf').addEventListener('submit',async e=>{e.preventDefault();$('#lerr').textContent='';$('#lbtn').disabled=true;
   try{await signInWithEmailAndPassword(auth,userEmail($('#lu').value),$('#lp').value);$('#lp').value=''}
@@ -755,17 +811,18 @@ onAuthStateChanged(auth,async u=>{
     myName=p.name||p.username}
   $('#login').hidden=true;
   $('#whoName').innerHTML='الداخل: <b>'+esc(myName)+'</b> · '+(isAdmin?'مسؤول':'مدخل بيانات')+' · <span style="font-size:12px">إصدار '+esc(APPV)+'</span>';
-  $('#ownerWrap').hidden=!isAdmin;$('#navUsers').hidden=!isAdmin;
+  $('#ownerWrap').hidden=!isAdmin;$('#navUsers').hidden=!isAdmin;$('#navDmg').hidden=!isAdmin;
   document.querySelectorAll('.adm').forEach(e=>e.hidden=!isAdmin);
   route();
   listen('trips',v=>{trips=v;if(isAdmin)setTimeout(restoreAppr,0)},'الرحلات');listen('advs',v=>advs=v,'السلف');listen('rates',v=>rates=v,'المناطق');listen('drivers',v=>xdrv=v,'السواق');
   if(isAdmin){unsubs.push(onSnapshot(collection(fs,'users'),s=>{users=s.docs.map(d=>Object.assign({id:d.id},d.data()));renderAll()}));
+    unsubs.push(onSnapshot(collection(fs,'damage'),s=>{dmg=s.docs.map(d=>Object.assign({id:d.id},d.data()));renderDmg()},err=>msg('تعذّر تحميل التالف: '+(err&&err.message||err),true)));unsubs.push(onSnapshot(doc(fs,'damageMeta','last'),s=>{dmgMeta=s.exists()?s.data():null;renderDmg()},()=>{}));setTimeout(dmgReady,500);
     window.naqlAdmin={trips:()=>trips.map(t=>({...t})),advs:()=>advs.map(a=>({...a})),setAudit:(id,audit)=>updateDoc(doc(fs,'trips',id),{audit}),setFix:(id,fix)=>updateDoc(doc(fs,'trips',id),{fix}),setCont:(id,cont)=>updateDoc(doc(fs,'trips',id),{cont}),
       renumAdv:async(from,to)=>{const A=advs.find(x=>String(x.no)===String(from));if(!A)throw new Error('no adv '+from);if(advs.some(x=>String(x.no)===String(to)))throw new Error('adv '+to+' exists');
         const {id,...d}=A;await setDoc(doc(fs,'advs','a'+to),{...d,no:Number(to),renumberedFrom:Number(from)});
         const ts=trips.filter(t=>String(t.adv)===String(from));for(const t of ts)await updateDoc(doc(fs,'trips',t.id),{adv:typeof t.adv==='number'?Number(to):String(to)});
         await deleteDoc(doc(fs,'advs',id));return {from,to,trips:ts.length}},
-putMaterial:(id,d)=>setDoc(doc(fs,'materials',id),d),getMaterials:async()=>{const {getDocs}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');return (await getDocs(collection(fs,'materials'))).docs.map(d=>({id:d.id,...d.data()}))}}}
+putMaterial:(id,d)=>setDoc(doc(fs,'materials',id),d),saveDamage:p=>saveDmg(p),damage:()=>dmg.map(d=>({...d})),getMaterials:async()=>{const {getDocs}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');return (await getDocs(collection(fs,'materials'))).docs.map(d=>({id:d.id,...d.data()}))}}}
   msg('متصل');renderAll();
 });
 </script>
