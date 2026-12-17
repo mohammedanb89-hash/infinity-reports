@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-13.14">
+<meta name="app-version" content="2026-12-17.1">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <form id="lf" autocomplete="on">
     <h1>سلفة النقل · كربلاء</h1>
     <p>سجّل دخولك باسم المستخدم وكلمة المرور.</p>
-    <p style="font-size:12px">الإصدار 2026-12-13.14</p>
+    <p style="font-size:12px">الإصدار 2026-12-17.1</p>
     <label>اسم المستخدم<input id="lu" autocomplete="username" required></label>
     <label>كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label>
     <div id="lerr" role="alert"></div>
@@ -233,7 +233,7 @@ tr.adone>td:first-child{box-shadow:inset -4px 0 0 #1f8a4c}tr.awip>td:first-child
     </div>
   </div>
   <div id="printHead"></div>
-  <div class="scroll logbox"><table class="stack logt"><thead><tr><th>التاريخ / السلفة</th><th>الرحلة / الفاتورة</th><th>الزبون / المنطقة</th><th>السائق / الوسيلة</th><th>الحساب</th><th>التدقيق</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="scroll logbox"><table class="stack logt"><thead><tr><th>تاريخ التحاسب / السلفة</th><th>الرحلة / الفاتورة</th><th>الزبون / المنطقة</th><th>السائق / الوسيلة</th><th>الحساب</th><th>التدقيق</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
   <p class="adm" style="font-size:13px;color:var(--mut)">مطابقة الرحلات مع الموارد (المترية والوزن والسائق والفاتورة) يسجّلها Claude وتظهر هنا كأختام تدقيق.</p>
 </section>
 
@@ -315,6 +315,7 @@ const num=v=>{v=String(v??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.index
 const fmt=n=>n==null?'':Number(n).toLocaleString('en-US');
 const na=s=>String(s||'').trim().replace(/^حي\s+/,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ');
 const tripCode=s=>{s=String(s||'').trim().toUpperCase().replace(/\s/g,'');s=s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));if(/^\d+$/.test(s))return 'DLV-01-'+(+s);return s};
+const calcTs=t=>isPend(t)?null:(t.calcAt||t.editedAt||t.at||0);const dstr=ms=>{const d=new Date(ms),p=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};const calcDate=t=>t.calcDate||(calcTs(t)?dstr(calcTs(t)):'');
 const today=()=>{const d=new Date(),p=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};
 const DRIVERS=['توصيل 22','علي محمد','محمد شايع ماجد','حسن نواف ماجد','سجاد محمد وناس','سيف محمد وناس','مبارك حسين وناس','عبد الله عباس وناس','قاسم محمد شنان','محمد وناس راضي','حسين علي راضي','علي صفاء','جاسم المسلماوي'];
 const ZP={'قريبة':{'كيا':20000,'ستوتة':15000,'تكسي':10000},'متوسطة':{'كيا':25000,'ستوتة':20000,'تكسي':10000},'بعيدة':{'كيا':35000,'ستوتة':25000,'تكسي':15000},'محافظات':{}};
@@ -422,12 +423,12 @@ function renderLog(){
   sel.disabled=all;const fa=sel.value||adv;
   let list=st.filter(t=>all||!fa||String(t.adv)===fa);
   list=list.map(t=>({t,is:issues(t,C)})).filter(x=>(!only||isBad(x.is))&&(!q||na([x.t.cust,x.t.trip,INV(x.t).join(' '),x.t.drv,x.t.area,x.t.item,x.t.dir,x.t.kind,x.t.ownerName].join(' ')).includes(q)));
-  list.sort((a,b)=>(b.t.date||'').localeCompare(a.t.date||'')||(b.t.at||0)-(a.t.at||0));
+  list.sort((a,b)=>{const pa=isPend(a.t),pb=isPend(b.t);if(pa!==pb)return pa?1:-1;if(pa)return (a.t.at||0)-(b.t.at||0);return (calcTs(a.t)-calcTs(b.t))||((a.t.n||1)-(b.t.n||1))});
   {const act=list.filter(x=>x.t.status!=='مهملة');$('#logCount').textContent=list.length+' إدخال · المجموع '+fmt(act.reduce((s,x)=>s+(x.t.total||0),0))+' د.ع'}
   $('#rows').innerHTML=list.length?list.map(({t,is})=>{const sm=(x)=>x?`<div class="sm">${x}</div>`:'';const money=[t.fare!=null?'نقل '+fmt(t.fare):'',t.labor?'تحميل '+fmt(t.labor):'',t.far?'تعويض '+fmt(t.far):''].filter(Boolean).join(' · ');const qty=[t.meter!=null?fmt(t.meter)+' م²':'',t.weight!=null?fmt(t.weight)+' كغم':'',t.cart!=null?fmt(t.cart)+' كرتون':''].filter(Boolean).join(' · ');
   const ast=(advs.find(a=>String(a.no)===String(t.adv))||{}).status;
   return `<tr class="${t.status==='مهملة'?'void':ast==='مدققة'?'adone':'awip'}">
-<td><b class="nw">${esc(t.date)}</b>${sm('سلفة '+esc(t.adv||'—'))}${isAdmin?sm(esc(t.ownerName||nameOf(t.owner))):''}</td>
+<td>${isPend(t)?`<b class="nw" style="color:var(--amb)">بانتظار الحساب</b>`:`<b class="nw">${esc(calcDate(t))}</b>`}${sm((t.kind==='داخلي'?'تاريخ النقلة ':'تسليم ')+esc(t.date||''))}${sm('سلفة '+esc(t.adv||'—'))}${isAdmin?sm(esc(t.ownerName||nameOf(t.owner))):''}</td>
 <td>${t.kind==='داخلي'?'<span class="tag mut">نقل داخلي</span>':`<b class="nw" dir="ltr">${esc(t.trip||'—')}</b>`}${t.inv?sm((INV(t).length>1?'فواتير ':'فاتورة ')+esc(INV(t).join(' + '))):''}</td>
 <td><b>${esc(t.kind==='داخلي'?t.item:t.cust)}</b>${sm(esc(t.kind==='داخلي'?t.dir:t.area))}${t.due?`<div class="sm" style="color:var(--amb)">باقي على الزبون ${esc(fmt(t.due))}</div>`:''}</td>
 <td>${t.drv?`<b>${esc(t.drv)}</b>`:'<span class="sm">—</span>'}${sm(esc(t.veh||''))}${t.cnt>1?sm('سائق '+esc(t.n)+' من '+esc(t.cnt)):''}</td>
@@ -593,7 +594,7 @@ $('#tf').addEventListener('submit',async e=>{
     if(!pick){msg('لا توجد سلفة مفتوحة لصاحب الفاتورة. افتح سلفة أولاً.',true);return}advNo=String(pick.no)}
   const fiS=IN?[]:formInvs();const inv=fiS[0]||'';const invx=fiS.slice(1);const keep=new Set();
   const docs=(SD?rows:rows.map(r=>({...r,veh:null,meter:null,fare:null,labor:null,weight:null,cart:null,far:null}))).map((r,i,arr)=>{const id=r.id||nid();r.f.dataset.id=id;keep.add(id);const old=trips.find(t=>t.id===id);
-    return {id,grp,n:i+1,cnt:arr.length,owner,ownerName,adv:advNo,stage:SD?'محسوبة':'تسليم',approved:old?!!old.approved:false,kind:IN?'داخلي':'توصيل',dir:IN?$('#dir').value:null,item:IN?$('#item').value.trim():null,date:$('#date').value,cust:IN?'':$('#cust').value.trim(),trip:code,inv,invx,cont:old?!!old.cont:false,reAppr:old?!!old.reAppr:false,area:IN?'':$('#area').value.trim(),wil:IN?false:$('#wil').checked,san:IN?false:$('#ltype').value!=='',lt:IN?'':$('#ltype').value,noTrip:noTripOn(),prepDate:noTripOn()?$('#prepDate').value:null,due:IN?null:num($('#due').value),note:$('#note').value.trim(),
+    return {id,grp,n:i+1,cnt:arr.length,owner,ownerName,adv:advNo,stage:SD?'محسوبة':'تسليم',approved:old?!!old.approved:false,kind:IN?'داخلي':'توصيل',dir:IN?$('#dir').value:null,item:IN?$('#item').value.trim():null,date:$('#date').value,cust:IN?'':$('#cust').value.trim(),trip:code,inv,invx,cont:old?!!old.cont:false,reAppr:old?!!old.reAppr:false,calcAt:!SD?null:(old&&!isPend(old)&&old.calcAt?old.calcAt:(old&&!isPend(old)?(old.calcAt||old.editedAt||old.at||Date.now()):Date.now())),calcDate:!SD?null:(old&&!isPend(old)&&old.calcDate?old.calcDate:(old&&!isPend(old)?dstr(old.calcAt||old.editedAt||old.at||Date.now()):today())),area:IN?'':$('#area').value.trim(),wil:IN?false:$('#wil').checked,san:IN?false:$('#ltype').value!=='',lt:IN?'':$('#ltype').value,noTrip:noTripOn(),prepDate:noTripOn()?$('#prepDate').value:null,due:IN?null:num($('#due').value),note:$('#note').value.trim(),
       drv:r.drv||null,veh:r.veh||null,meter:r.meter??null,fare:r.fare??null,labor:r.labor??null,weight:r.weight??null,cart:r.cart??null,far:r.far??null,total:(r.fare||0)+(r.labor||0)+(r.far||0),
       status:old?old.status:'فعالة',by:old?old.by:me,at:old?old.at:Date.now(),editedAt:old?Date.now():null,audit:old&&old.meter===r.meter&&old.inv===inv?(old.audit||null):null}});
   const ao=advs.find(a=>String(a.no)===String(docs[0].adv));
