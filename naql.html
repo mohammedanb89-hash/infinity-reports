@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-19.2">
+<meta name="app-version" content="2026-12-19.3">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <form id="lf" autocomplete="on">
     <h1>سلفة النقل · كربلاء</h1>
     <p>سجّل دخولك باسم المستخدم وكلمة المرور.</p>
-    <p style="font-size:12px">الإصدار 2026-12-19.2</p>
+    <p style="font-size:12px">الإصدار 2026-12-19.3</p>
     <label>اسم المستخدم<input id="lu" autocomplete="username" required></label>
     <label>كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label>
     <div id="lerr" role="alert"></div>
@@ -786,7 +786,7 @@ instBtns().forEach(b=>b.addEventListener('click',async()=>{if(!deferredInstall)r
 /* ---------- auth ---------- */
 $('#lf').addEventListener('submit',async e=>{e.preventDefault();$('#lerr').textContent='';$('#lbtn').disabled=true;
   try{await signInWithEmailAndPassword(auth,userEmail($('#lu').value),$('#lp').value);$('#lp').value=''}
-  catch(err){$('#lerr').textContent='اسم المستخدم أو كلمة المرور غير صحيحة.'}
+  catch(err){const c=(err&&err.code)||'';$('#lerr').textContent=(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found'||c==='auth/invalid-email')?'اسم المستخدم أو كلمة المرور غير صحيحة.':c==='auth/too-many-requests'?'انقفل الدخول مؤقتاً بسبب محاولات كثيرة. انتظر شوية وجرّب، أو المسؤول يغيّر كلمة المرور.':c==='auth/user-disabled'?'هذا الحساب معطّل من Firebase.':c==='auth/network-request-failed'?'ماكو اتصال بالإنترنت أو الاتصال بـ Firebase مقطوع.':'تعذّر الدخول ('+(c||(err&&err.message)||'خطأ')+')'}
   $('#lbtn').disabled=false});
 $('#logout').addEventListener('click',()=>signOut(auth));
 
@@ -798,8 +798,9 @@ onAuthStateChanged(auth,async u=>{
   if(!u){me=null;isAdmin=false;canEdit=false;$('#login').hidden=false;try{delete window.naqlAdmin}catch(e){};return}
   me=u.uid;isAdmin=u.email===ADMIN_EMAIL;canEdit=isAdmin;
   if(isAdmin)myName='المسؤول';
-  else{let p=null;try{const s=await getDoc(doc(fs,'users',me));p=s.exists()?s.data():null}catch(e){}
-    if(!p||p.role!=='entry'){$('#lerr').textContent='هذا الحساب غير مفعّل. راجع المسؤول.';await signOut(auth);return}
+  else{let p=null,pe=null;try{const s=await getDoc(doc(fs,'users',me));p=s.exists()?s.data():null}catch(e){pe=e}
+    if(pe){$('#lerr').textContent='انقبل الدخول بس تعذّر قراءة بيانات الحساب ('+((pe&&pe.code)||'خطأ')+'). جرّب بعد شوية.';await signOut(auth);return}
+    if(!p||p.role!=='entry'){$('#lerr').textContent=!p?'هذا الحساب ماله ملف بالتطبيق. راجع المسؤول.':'هذا الحساب معطّل. راجع المسؤول.';await signOut(auth);return}
     myName=p.name||p.username}
   $('#login').hidden=true;
   $('#whoName').innerHTML='الداخل: <b>'+esc(myName)+'</b> · '+(isAdmin?'مسؤول':'مدخل بيانات')+' · <span style="font-size:12px">إصدار '+esc(APPV)+'</span>';
