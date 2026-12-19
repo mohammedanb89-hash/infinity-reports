@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-19.4">
+<meta name="app-version" content="2026-12-19.5">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <form id="lf" autocomplete="on">
     <h1>سلفة النقل · كربلاء</h1>
     <p>سجّل دخولك باسم المستخدم وكلمة المرور.</p>
-    <p style="font-size:12px">الإصدار 2026-12-19.4</p>
+    <p style="font-size:12px">الإصدار 2026-12-19.5</p>
     <label>اسم المستخدم<input id="lu" autocomplete="username" required></label>
     <label>كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label>
     <div id="lerr" role="alert"></div>
@@ -307,7 +307,15 @@ tr.adone>td:first-child{box-shadow:inset -4px 0 0 #1f8a4c}tr.awip>td:first-child
   <div class="logtools dmgtools"><div class="lt-row">
     <label class="lt-sel"><span>الشهر</span><input type="month" id="dmgM" style="min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-weight:600"></label>
     <label class="lt-sel"><span>الصنف</span><select id="dmgC"><option value="">الكل</option></select></label>
+    <label class="lt-sel"><span>المخزن</span><select id="dmgW"><option value="">الكل</option></select></label>
+    <label class="lt-sel"><span>من يوم</span><input type="number" id="dmgD1" min="1" max="31" placeholder="1" style="width:64px;min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 8px"></label>
+    <label class="lt-sel"><span>لـ</span><input type="number" id="dmgD2" min="1" max="31" placeholder="31" style="width:64px;min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 8px"></label>
     <span class="lt-count" id="dmgCount"></span>
+  </div><div class="lt-row">
+    <div class="lt-search" style="flex:1;min-width:220px"><span aria-hidden="true">🔍</span><input type="search" id="dmgQ" placeholder="ابحث باسم المادة أو رمزها أو رقم المستند أو السبب"></div>
+    <label class="chip adm"><input type="checkbox" id="dmgHi"><span>⚠ نسبة عالية (5% وفوق)</span></label>
+    <label class="chip"><input type="checkbox" id="dmgNoSup"><span>ماكو تجهيز</span></label>
+    <label class="chip"><input type="checkbox" id="dmgNoR"><span>بدون سبب</span></label>
     <button type="button" id="printDmg" class="lt-print">🖨 طباعة تقرير التالف</button>
   </div></div>
   <div id="dmgBody"></div>
@@ -551,7 +559,9 @@ let mats=[];
 function renderDmg(){const el=$('#dmgBody');if(!el||!isAdmin)return;const mi=$('#dmgM');if(!mi.value)mi.value=today().slice(0,7);const M=mi.value;
   const all=mats.filter(m=>m.type==='damage'&&String(m.date||'').slice(0,7)===M);
   const cs=$('#dmgC'),cv=cs.value;const cats=[...new Set(all.map(m=>m.cat||'—'))].sort((a,b)=>a.localeCompare(b,'ar'));cs.innerHTML='<option value="">الكل</option>'+cats.map(c=>`<option ${c===cv?'selected':''}>${esc(c)}</option>`).join('');
-  const L=all.filter(m=>!cv||(m.cat||'—')===cv).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.docNo||'').localeCompare(b.docNo||'')||(a.row||0)-(b.row||0));
+  const ws=$('#dmgW'),wv=ws.value;const whs=[...new Set(all.map(m=>m.wh||'—'))].sort((a,b)=>a.localeCompare(b,'ar'));ws.innerHTML='<option value="">الكل</option>'+whs.map(w=>`<option ${w===wv?'selected':''}>${esc(w)}</option>`).join('');
+  const d1=+$('#dmgD1').value||1,d2=+$('#dmgD2').value||31,qq=$('#dmgQ').value.trim().toLowerCase(),hi=$('#dmgHi').checked,ns=$('#dmgNoSup').checked,nr=$('#dmgNoR').checked;
+  const L=all.filter(m=>(!cv||(m.cat||'—')===cv)&&(!wv||(m.wh||'—')===wv)&&(+String(m.date).slice(8,10)>=d1&&+String(m.date).slice(8,10)<=d2)&&(!qq||[m.name,m.code,m.docNo,m.reason,m.cat].join(' ').toLowerCase().includes(qq))&&(!hi||(m.supply7>0&&m.qty/m.supply7>=0.05))&&(!ns||!(m.supply7>0))&&(!nr||!(m.reason||'').trim())).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.docNo||'').localeCompare(b.docNo||'')||(a.row||0)-(b.row||0));
   const cost=m=>m.cost!=null?m.cost:(m.qty||0)*(m.uc||0);const C=a=>a.reduce((s,m)=>s+cost(m),0);
   const ratio=(q,sp)=>sp>0?q/sp*100:null;const rc=r=>r==null?'':r>=5?'rt-hi':r>=2?'rt-md':'';const pf=r=>r==null?'—':(Math.round(r*100)/100).toLocaleString('en-US')+'%';
   const q2=x=>x==null?'—':(Math.round(x*100)/100).toLocaleString('en-US');
@@ -560,7 +570,7 @@ function renderDmg(){const el=$('#dmgBody');if(!el||!isAdmin)return;const mi=$('
   $('#dmgCount').textContent=L.length+' سطر · '+docs.size+' مستند';
   const grp=(arr,key)=>{const mp=new Map();for(const m of arr){const k=key(m)||'—';if(!mp.has(k))mp.set(k,[]);mp.get(k).push(m)}return [...mp.entries()].sort((a,b)=>C(b[1])-C(a[1]))};
   const tbl=(title,head,rows,foot)=>`<h3>${title}</h3><div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${i?'n':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${i?'n':''}">${c}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length}" style="text-align:center;color:var(--mut)">ماكو تالف بهالشهر</td></tr>`}</tbody>${foot?`<tfoot><tr>${foot.map((c,i)=>`<td class="${i?'n':''}">${c}</td>`).join('')}</tr></tfoot>`:''}</table></div>`;
-  let h=`<div class="rep"><div class="rh">تقرير التالف · فرع كربلاء · ${esc(M)}${cv?' · '+esc(cv):''}</div><div class="rs">من مستندات الإتلاف المخزني بموارد · كمية التجهيز = المجهّز من نفس المادة خلال 7 أيام قبل الإتلاف · تاريخ الطباعة ${today()}</div>
+  let h=`<div class="rep"><div class="rh">تقرير التالف · فرع كربلاء · ${esc(M)}${cv?' · '+esc(cv):''}${wv?' · '+esc(wv):''}${(d1>1||d2<31)?' · من '+d1+' لـ '+d2:''}${qq?' · بحث: '+esc(qq):''}${hi?' · نسبة عالية':''}${ns?' · ماكو تجهيز':''}${nr?' · بدون سبب':''}</div><div class="rs">من مستندات الإتلاف المخزني بموارد · كمية التجهيز = المجهّز من نفس المادة خلال 7 أيام قبل الإتلاف · تاريخ الطباعة ${today()}</div>
   <div class="rk" style="margin-top:10px">
    <div><b>${fmt(Math.round(C(L)))}</b><span>كلفة التالف (د.ع)</span></div>
    <div><b>${fmt(docs.size)}</b><span>مستند إتلاف</span></div>
@@ -799,7 +809,7 @@ $('#ownerF').addEventListener('input',()=>{viewOwner=$('#ownerF').value;if(viewO
 
 $('#printLog').addEventListener('click',()=>{const sel=$('#advF').value||adv;const all=$('#allAdv').checked;const o=scopeOwner();
   $('#printHead').innerHTML='<h2>سجل سلفة النقل · فرع كربلاء'+(all?' · كل السلف':sel?' · سلفة '+esc(sel):'')+'</h2><div>'+[o?'المدخل: '+esc(nameOf(o)):'',$('#q').value?'بحث: '+esc($('#q').value):'',$('#onlyBad').checked?'المشاكل فقط':'',esc($('#logCount').textContent),'تاريخ الطباعة: '+today()].filter(Boolean).join(' · ')+'</div>';window.print()});
-$('#repM').addEventListener('input',renderRep);$('#dmgM').addEventListener('input',renderDmg);$('#dmgC').addEventListener('input',renderDmg);$('#printDmg').addEventListener('click',()=>window.print());
+$('#repM').addEventListener('input',renderRep);$('#dmgM').addEventListener('input',renderDmg);['dmgC','dmgW','dmgD1','dmgD2','dmgQ','dmgHi','dmgNoSup','dmgNoR'].forEach(i=>$('#'+i).addEventListener('input',renderDmg));$('#printDmg').addEventListener('click',()=>window.print());
 $('#dmgBody').addEventListener('change',async e=>{const i=e.target.closest('.dmg-r');if(!i)return;try{await updateDoc(doc(fs,'materials',i.dataset.id),{reason:i.value.trim(),reasonBy:me,reasonAt:Date.now()});msg('انحفظ السبب')}catch(err){msg('تعذّر حفظ السبب: '+(err&&err.message||err),true)}});$('#printRep').addEventListener('click',()=>window.print());
 ['q','onlyBad'].forEach(i=>$('#'+i).addEventListener('input',renderLog));['allAdv','advF'].forEach(i=>$('#'+i).addEventListener('input',()=>{renderAdv();kpis();renderLog()}));
 function route(){const ok=['entry','log','rates','advs','rep'].concat(isAdmin?['users','dmg']:[]);const v=ok.includes(location.hash.slice(1))?location.hash.slice(1):'entry';
