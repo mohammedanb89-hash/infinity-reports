@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-19.3">
+<meta name="app-version" content="2026-12-19.4">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <form id="lf" autocomplete="on">
     <h1>سلفة النقل · كربلاء</h1>
     <p>سجّل دخولك باسم المستخدم وكلمة المرور.</p>
-    <p style="font-size:12px">الإصدار 2026-12-19.3</p>
+    <p style="font-size:12px">الإصدار 2026-12-19.4</p>
     <label>اسم المستخدم<input id="lu" autocomplete="username" required></label>
     <label>كلمة المرور<input id="lp" type="password" autocomplete="current-password" required></label>
     <div id="lerr" role="alert"></div>
@@ -88,7 +88,7 @@ nav a.on{color:#fff;background:var(--pr);box-shadow:0 -2px 6px rgba(11,79,138,.2
     <div class="advbox" id="advbox"></div>
   </div>
   <div class="kpis" id="kpis"></div>
-  <nav><a href="#entry" data-v="entry">إدخال رحلة</a><a href="#log" data-v="log">السجل والتدقيق</a><a href="#rates" data-v="rates">جدول الأجور</a><a href="#advs" data-v="advs">السلف</a><a href="#rep" data-v="rep">التقرير الشهري</a><a href="#users" data-v="users" id="navUsers" hidden>المستخدمين</a></nav>
+  <nav><a href="#entry" data-v="entry">إدخال رحلة</a><a href="#log" data-v="log">السجل والتدقيق</a><a href="#rates" data-v="rates">جدول الأجور</a><a href="#advs" data-v="advs">السلف</a><a href="#rep" data-v="rep">التقرير الشهري</a><a href="#dmg" data-v="dmg" id="navDmg" hidden>التالف</a><a href="#users" data-v="users" id="navUsers" hidden>المستخدمين</a></nav>
   <div id="advBanner" hidden></div>
   <style>
   #alerts{margin-top:14px;border:2px solid var(--red);border-radius:10px;overflow:hidden}
@@ -107,6 +107,7 @@ nav a.on{color:#fff;background:var(--pr);box-shadow:0 -2px 6px rgba(11,79,138,.2
 
 <style>
 .view{display:none}.view.on{display:block}
+.dmg-r{width:100%;min-width:120px;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit;background:var(--bg)}.rt-hi{color:#b42318;font-weight:700}.rt-md{color:#9a5300;font-weight:700}
 .rep h3{margin:18px 0 8px;font-size:17px}.rep .rk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .rep .rk div{padding:10px 12px;border-inline-start:1px solid var(--line);background:var(--bg)}.rep .rk b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.rep .rk span{font-size:12px;color:var(--mut)}
 .rep table{width:100%;border-collapse:collapse;font-size:14px}.rep th,.rep td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right!important;vertical-align:middle}.rep td.n,.rep th.n{text-align:center!important;font-variant-numeric:tabular-nums}.rep th{background:var(--pan);color:var(--ink);font-weight:700;white-space:nowrap}
@@ -189,7 +190,8 @@ fieldset.dr legend button{min-height:32px;padding:0 10px;font-size:13px;color:va
 @media print{
   @page{size:A4 landscape;margin:10mm}
   body *{visibility:hidden}
-  #v-log,#v-log *,#v-rep,#v-rep *{visibility:visible}
+  #v-log,#v-log *,#v-rep,#v-rep *,#v-dmg,#v-dmg *{visibility:visible}
+  #v-dmg{position:absolute;inset:0 0 auto 0}.dmgtools{display:none!important}.dmg-r{border:0!important;background:transparent!important;padding:0!important}
   #v-rep{position:absolute;inset:0 0 auto 0}.reptools{display:none!important}.rep .rk b{font-size:15px}.rep table{font-size:11px}.rep th,.rep td{padding:3px 6px}.rep h3{margin:10px 0 4px;font-size:14px}
   #v-log{position:absolute;inset:0 0 auto 0}
   .logtools,#v-log .acts2,#v-log thead th:last-child,#v-log>p{display:none!important}
@@ -299,6 +301,16 @@ tr.adone>td:first-child{box-shadow:inset -4px 0 0 #1f8a4c}tr.awip>td:first-child
     <button type="button" id="printRep" class="lt-print">🖨 طباعة التقرير</button>
   </div></div>
   <div id="repBody"></div>
+</section>
+
+<section class="view" id="v-dmg">
+  <div class="logtools dmgtools"><div class="lt-row">
+    <label class="lt-sel"><span>الشهر</span><input type="month" id="dmgM" style="min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);font-weight:600"></label>
+    <label class="lt-sel"><span>الصنف</span><select id="dmgC"><option value="">الكل</option></select></label>
+    <span class="lt-count" id="dmgCount"></span>
+    <button type="button" id="printDmg" class="lt-print">🖨 طباعة تقرير التالف</button>
+  </div></div>
+  <div id="dmgBody"></div>
 </section>
 
 <section class="view" id="v-users">
@@ -535,7 +547,34 @@ function renderRep(){const el=$('#repBody');if(!el)return;const mi=$('#repM');if
   const byDay=[...grp(L,t=>calcDate(t))].sort((a,b)=>a[0].localeCompare(b[0]));
   h+=tbl('حسب اليوم',['تاريخ التحاسب','عدد الإدخالات','المجموع'],byDay.map(([k,a])=>[esc(k),fmt(a.length),fmt(S(a))]),['المجموع',fmt(L.length),fmt(S(L))]);
   h+='</div>';el.innerHTML=h}
-function renderAll(){renderRep();renderUsers();renderAdv();kpis();renderAlerts();renderPending();renderLog();renderRates();renderDrivers();hints()}
+let mats=[];
+function renderDmg(){const el=$('#dmgBody');if(!el||!isAdmin)return;const mi=$('#dmgM');if(!mi.value)mi.value=today().slice(0,7);const M=mi.value;
+  const all=mats.filter(m=>m.type==='damage'&&String(m.date||'').slice(0,7)===M);
+  const cs=$('#dmgC'),cv=cs.value;const cats=[...new Set(all.map(m=>m.cat||'—'))].sort((a,b)=>a.localeCompare(b,'ar'));cs.innerHTML='<option value="">الكل</option>'+cats.map(c=>`<option ${c===cv?'selected':''}>${esc(c)}</option>`).join('');
+  const L=all.filter(m=>!cv||(m.cat||'—')===cv).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.docNo||'').localeCompare(b.docNo||'')||(a.row||0)-(b.row||0));
+  const cost=m=>m.cost!=null?m.cost:(m.qty||0)*(m.uc||0);const C=a=>a.reduce((s,m)=>s+cost(m),0);
+  const ratio=(q,sp)=>sp>0?q/sp*100:null;const rc=r=>r==null?'':r>=5?'rt-hi':r>=2?'rt-md':'';const pf=r=>r==null?'—':(Math.round(r*100)/100).toLocaleString('en-US')+'%';
+  const q2=x=>x==null?'—':(Math.round(x*100)/100).toLocaleString('en-US');
+  const docs=new Set(L.map(m=>m.docNo));const units={};for(const m of L)units[m.unit||'']=(units[m.unit||'']||0)+(m.qty||0);
+  const sup=L.filter(m=>m.supply7>0),sq=sup.reduce((s,m)=>s+(m.qty||0),0),ss=sup.reduce((s,m)=>s+m.supply7,0);
+  $('#dmgCount').textContent=L.length+' سطر · '+docs.size+' مستند';
+  const grp=(arr,key)=>{const mp=new Map();for(const m of arr){const k=key(m)||'—';if(!mp.has(k))mp.set(k,[]);mp.get(k).push(m)}return [...mp.entries()].sort((a,b)=>C(b[1])-C(a[1]))};
+  const tbl=(title,head,rows,foot)=>`<h3>${title}</h3><div class="tw"><table><thead><tr>${head.map((h,i)=>`<th class="${i?'n':''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${i?'n':''}">${c}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length}" style="text-align:center;color:var(--mut)">ماكو تالف بهالشهر</td></tr>`}</tbody>${foot?`<tfoot><tr>${foot.map((c,i)=>`<td class="${i?'n':''}">${c}</td>`).join('')}</tr></tfoot>`:''}</table></div>`;
+  let h=`<div class="rep"><div class="rh">تقرير التالف · فرع كربلاء · ${esc(M)}${cv?' · '+esc(cv):''}</div><div class="rs">من مستندات الإتلاف المخزني بموارد · كمية التجهيز = المجهّز من نفس المادة خلال 7 أيام قبل الإتلاف · تاريخ الطباعة ${today()}</div>
+  <div class="rk" style="margin-top:10px">
+   <div><b>${fmt(Math.round(C(L)))}</b><span>كلفة التالف (د.ع)</span></div>
+   <div><b>${fmt(docs.size)}</b><span>مستند إتلاف</span></div>
+   <div><b>${fmt(L.length)}</b><span>مادة (سطر)</span></div>
+   ${Object.entries(units).map(([u,q])=>`<div><b>${q2(q)}</b><span>الكمية التالفة (${esc(u||'—')})</span></div>`).join('')}
+   <div><b class="${rc(ratio(sq,ss))}">${pf(ratio(sq,ss))}</b><span>نسبة التالف من المجهّز</span></div>
+  </div>`;
+  h+=tbl('الخلاصة حسب الصنف',['الصنف','عدد المواد','الكمية التالفة','كمية التجهيز (7 أيام)','نسبة التالف','الكلفة'],grp(L,m=>m.cat).map(([k,a])=>{const q=a.reduce((s,m)=>s+(m.qty||0),0),sp=a.reduce((s,m)=>s+(m.supply7||0),0),qs=a.filter(m=>m.supply7>0).reduce((s,m)=>s+(m.qty||0),0);const r=ratio(qs,sp);return [esc(k),fmt(a.length),q2(q),q2(sp),`<span class="${rc(r)}">${pf(r)}</span>`,fmt(Math.round(C(a)))]}),['المجموع',fmt(L.length),'','','<span class="'+rc(ratio(sq,ss))+'">'+pf(ratio(sq,ss))+'</span>',fmt(Math.round(C(L)))]);
+  h+=tbl('الخلاصة حسب السبب',['السبب','عدد المواد','الكلفة'],grp(L,m=>(m.reason||'').trim()||'بدون سبب').map(([k,a])=>[esc(k),fmt(a.length),fmt(Math.round(C(a)))]));
+  h+=tbl('أعلى 10 مواد كلفة',['المادة','الصنف','الكمية','الكلفة'],L.slice().sort((a,b)=>cost(b)-cost(a)).slice(0,10).map(m=>[esc(m.name),esc(m.cat||''),q2(m.qty)+' '+esc(m.unit||''),fmt(Math.round(cost(m)))]));
+  h+=`<h3>تفاصيل التالف</h3><div class="tw"><table><thead><tr><th>اسم المادة</th><th>الصنف</th><th class="n">كمية الإتلاف</th><th class="n">رقم المستند</th><th class="n">تاريخ الإتلاف</th><th class="n">كمية التجهيز (7 أيام قبل)</th><th class="n">نسبة التالف</th><th class="n">كلفة المادة</th><th class="n">كلفة التالف</th><th>السبب</th></tr></thead><tbody>${L.map(m=>{const r=ratio(m.qty,m.supply7);return `<tr><td>${esc(m.name)}${m.wh&&m.wh!=='المخزن الرئيسي'?`<div class="sm">${esc(m.wh)}</div>`:''}</td><td>${esc(m.cat||'—')}</td><td class="n">${q2(m.qty)} ${esc(m.unit||'')}</td><td class="n">${esc(String(m.docNo||'').replace(/^DAM-01-2026-0*/,''))}</td><td class="n">${esc(m.date||'')}</td><td class="n">${m.supply7==null?'—':q2(m.supply7)}</td><td class="n"><span class="${rc(r)}">${m.supply7>0?pf(r):m.supply7===0?'ماكو تجهيز':'—'}</span></td><td class="n">${fmt(Math.round(m.uc||0))}</td><td class="n"><b>${fmt(Math.round(cost(m)))}</b></td><td><input class="dmg-r" data-id="${esc(m.id)}" value="${esc(m.reason||'')}" placeholder="اكتب السبب"></td></tr>`}).join('')||'<tr><td colspan="10" style="text-align:center;color:var(--mut)">ماكو تالف بهالشهر</td></tr>'}</tbody><tfoot><tr><td>المجموع</td><td></td><td class="n"></td><td></td><td></td><td></td><td class="n">${pf(ratio(sq,ss))}</td><td></td><td class="n">${fmt(Math.round(C(L)))}</td><td></td></tr></tfoot></table></div></div>`;
+  if(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('dmg-r'))return;
+  el.innerHTML=h}
+function renderAll(){renderRep();renderDmg();renderUsers();renderAdv();kpis();renderAlerts();renderPending();renderLog();renderRates();renderDrivers();hints()}
 
 /* ---------- entry form ---------- */
 const isIn=()=>document.querySelector('input[name=kind]:checked').value==='داخلي';
@@ -760,9 +799,10 @@ $('#ownerF').addEventListener('input',()=>{viewOwner=$('#ownerF').value;if(viewO
 
 $('#printLog').addEventListener('click',()=>{const sel=$('#advF').value||adv;const all=$('#allAdv').checked;const o=scopeOwner();
   $('#printHead').innerHTML='<h2>سجل سلفة النقل · فرع كربلاء'+(all?' · كل السلف':sel?' · سلفة '+esc(sel):'')+'</h2><div>'+[o?'المدخل: '+esc(nameOf(o)):'',$('#q').value?'بحث: '+esc($('#q').value):'',$('#onlyBad').checked?'المشاكل فقط':'',esc($('#logCount').textContent),'تاريخ الطباعة: '+today()].filter(Boolean).join(' · ')+'</div>';window.print()});
-$('#repM').addEventListener('input',renderRep);$('#printRep').addEventListener('click',()=>window.print());
+$('#repM').addEventListener('input',renderRep);$('#dmgM').addEventListener('input',renderDmg);$('#dmgC').addEventListener('input',renderDmg);$('#printDmg').addEventListener('click',()=>window.print());
+$('#dmgBody').addEventListener('change',async e=>{const i=e.target.closest('.dmg-r');if(!i)return;try{await updateDoc(doc(fs,'materials',i.dataset.id),{reason:i.value.trim(),reasonBy:me,reasonAt:Date.now()});msg('انحفظ السبب')}catch(err){msg('تعذّر حفظ السبب: '+(err&&err.message||err),true)}});$('#printRep').addEventListener('click',()=>window.print());
 ['q','onlyBad'].forEach(i=>$('#'+i).addEventListener('input',renderLog));['allAdv','advF'].forEach(i=>$('#'+i).addEventListener('input',()=>{renderAdv();kpis();renderLog()}));
-function route(){const ok=['entry','log','rates','advs','rep'].concat(isAdmin?['users']:[]);const v=ok.includes(location.hash.slice(1))?location.hash.slice(1):'entry';
+function route(){const ok=['entry','log','rates','advs','rep'].concat(isAdmin?['users','dmg']:[]);const v=ok.includes(location.hash.slice(1))?location.hash.slice(1):'entry';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
 addEventListener('hashchange',route);
 
@@ -804,11 +844,11 @@ onAuthStateChanged(auth,async u=>{
     myName=p.name||p.username}
   $('#login').hidden=true;
   $('#whoName').innerHTML='الداخل: <b>'+esc(myName)+'</b> · '+(isAdmin?'مسؤول':'مدخل بيانات')+' · <span style="font-size:12px">إصدار '+esc(APPV)+'</span>';
-  $('#ownerWrap').hidden=!isAdmin;$('#navUsers').hidden=!isAdmin;
+  $('#ownerWrap').hidden=!isAdmin;$('#navUsers').hidden=!isAdmin;$('#navDmg').hidden=!isAdmin;
   document.querySelectorAll('.adm').forEach(e=>e.hidden=!isAdmin);
   route();
   listen('trips',v=>{trips=v;if(isAdmin)setTimeout(restoreAppr,0)},'الرحلات');listen('advs',v=>advs=v,'السلف');listen('rates',v=>rates=v,'المناطق');listen('drivers',v=>xdrv=v,'السواق');
-  if(isAdmin){unsubs.push(onSnapshot(collection(fs,'users'),s=>{users=s.docs.map(d=>Object.assign({id:d.id},d.data()));renderAll()}));
+  if(isAdmin){unsubs.push(onSnapshot(collection(fs,'users'),s=>{users=s.docs.map(d=>Object.assign({id:d.id},d.data()));renderAll()}));unsubs.push(onSnapshot(collection(fs,'materials'),s=>{mats=s.docs.map(d=>Object.assign({id:d.id},d.data()));renderDmg()}));
     window.naqlAdmin={trips:()=>trips.map(t=>({...t})),advs:()=>advs.map(a=>({...a})),setAudit:(id,audit)=>updateDoc(doc(fs,'trips',id),{audit}),setFix:(id,fix)=>updateDoc(doc(fs,'trips',id),{fix}),setCont:(id,cont)=>updateDoc(doc(fs,'trips',id),{cont}),
       renumAdv:async(from,to)=>{const A=advs.find(x=>String(x.no)===String(from));if(!A)throw new Error('no adv '+from);if(advs.some(x=>String(x.no)===String(to)))throw new Error('adv '+to+' exists');
         const {id,...d}=A;await setDoc(doc(fs,'advs','a'+to),{...d,no:Number(to),renumberedFrom:Number(from)});
