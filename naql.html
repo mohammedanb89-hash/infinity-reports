@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-20.2">
+<meta name="app-version" content="2026-12-20.3">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -88,7 +88,7 @@ nav a.on{color:#fff;background:var(--pr);box-shadow:0 -2px 6px rgba(11,79,138,.2
     <div class="advbox" id="advbox"></div>
   </div>
   <div class="kpis" id="kpis"></div>
-  <nav><a href="#entry" data-v="entry">إدخال رحلة</a><a href="#log" data-v="log">السجل والتدقيق</a><a href="#rates" data-v="rates">جدول الأجور</a><a href="#advs" data-v="advs">السلف</a><a href="#rep" data-v="rep">التقرير الشهري</a><a href="#alr" data-v="alr" id="navAlr" hidden>التنبيهات <span id="alrBadge" class="audb" hidden></span></a><a href="#aud" data-v="aud" id="navAud" hidden>التدقيق <span id="audBadge" class="audb" hidden></span></a><a href="#dmg" data-v="dmg" id="navDmg" hidden>التالف</a><a href="#users" data-v="users" id="navUsers" hidden>المستخدمين</a></nav>
+  <nav><a href="#entry" data-v="entry">إدخال رحلة</a><a href="#log" data-v="log">السجل والتدقيق</a><a href="#rates" data-v="rates">جدول الأجور</a><a href="#advs" data-v="advs">السلف</a><a href="#rep" data-v="rep" id="navRep" hidden>التقرير الشهري</a><a href="#alr" data-v="alr" id="navAlr" hidden>التنبيهات <span id="alrBadge" class="audb" hidden></span></a><a href="#aud" data-v="aud" id="navAud" hidden>التدقيق <span id="audBadge" class="audb" hidden></span></a><a href="#dmg" data-v="dmg" id="navDmg" hidden>التالف</a><a href="#users" data-v="users" id="navUsers" hidden>المستخدمين</a></nav>
   <div id="advBanner" hidden></div>
   <style>
   #alerts{margin-top:14px;border:2px solid var(--red);border-radius:10px;overflow:hidden}
@@ -550,7 +550,7 @@ $('#alerts').addEventListener('click',e=>{const b=e.target.closest('button');if(
 function renderPending(){const el=$('#pend');const P=[...new Map(scopedTrips().filter(t=>isPend(t)&&t.status!=='مهملة').map(t=>[gid(t),t])).values()].sort((a,b)=>(a.at||0)-(b.at||0));
   el.hidden=!P.length;if(!P.length){el.innerHTML='';return}
   el.innerHTML=`<div class="ph">⏳ فواتير بانتظار الحساب (${P.length}) · اضغط «الحساب» لإضافة وسيلة النقل والأجور</div><ul>`+P.map(t=>`<li><div><b>${esc(INV(t).join(' + ')||t.trip||'')}</b> · ${esc(t.cust||'')} · ${esc(t.area||'')}<small>${esc([t.date,t.lt,t.trip,isAdmin?t.ownerName:''].filter(Boolean).join(' · '))}<br><span style="color:var(--pr);font-weight:600">${(()=>{const dn=trips.filter(x=>gid(x)===gid(t)&&x.status!=='مهملة').map(x=>x.drv).filter(Boolean);return dn.length?'السائق: '+esc(dn.join(' + ')):'<span style="color:var(--red,#c00)">⚠ بدون سائق</span>'})()}</span>${''}</small></div><button type="button" class="mini pri" data-calc="${esc(t.id)}" style="min-height:38px">الحساب</button></li>`).join('')+'</ul>'}
-function renderRep(){const el=$('#repBody');if(!el)return;const mi=$('#repM');if(!mi.value)mi.value=today().slice(0,7);const M=mi.value;
+function renderRep(){const el=$('#repBody');if(!el)return;if(!isAdmin){el.innerHTML='';return}const mi=$('#repM');if(!mi.value)mi.value=today().slice(0,7);const M=mi.value;
   const L=scopedTrips().filter(t=>t.status!=='مهملة'&&!isPend(t)&&calcDate(t).slice(0,7)===M);
   const S=a=>a.reduce((s,t)=>s+(t.total||0),0),F=a=>a.reduce((s,t)=>s+(t.fare||0),0),Lb=a=>a.reduce((s,t)=>s+(t.labor||0),0),Fr=a=>a.reduce((s,t)=>s+(t.far||0),0),Mt=a=>a.reduce((s,t)=>s+(t.meter||0),0);
   const dl=L.filter(t=>t.kind!=='داخلي'),inn=L.filter(t=>t.kind==='داخلي');
@@ -893,7 +893,7 @@ $('#printLog').addEventListener('click',()=>{const sel=$('#advF').value||adv;con
 $('#repM').addEventListener('input',renderRep);$('#advPick').addEventListener('input',()=>{renderAdv();kpis()});$('#dmgM').addEventListener('input',renderDmg);['dmgC','dmgW','dmgD1','dmgD2','dmgQ','dmgHi','dmgNoSup','dmgNoR'].forEach(i=>$('#'+i).addEventListener('input',renderDmg));$('#printDmg').addEventListener('click',()=>window.print());
 $('#dmgBody').addEventListener('change',async e=>{const i=e.target.closest('.dmg-r');if(!i)return;try{await updateDoc(doc(fs,'materials',i.dataset.id),{reason:i.value.trim(),reasonBy:me,reasonAt:Date.now()});msg('انحفظ السبب')}catch(err){msg('تعذّر حفظ السبب: '+(err&&err.message||err),true)}});$('#printRep').addEventListener('click',()=>window.print());
 ['q','onlyBad'].forEach(i=>$('#'+i).addEventListener('input',renderLog));['allAdv','advF'].forEach(i=>$('#'+i).addEventListener('input',()=>{renderAdv();kpis();renderLog()}));
-function route(){const ok=['entry','log','rates','advs','rep'].concat(isAdmin?['users','dmg','aud','alr']:[]);const v=ok.includes(location.hash.slice(1))?location.hash.slice(1):'entry';
+function route(){const ok=['entry','log','rates','advs'].concat(isAdmin?['rep','users','dmg','aud','alr']:[]);const v=ok.includes(location.hash.slice(1))?location.hash.slice(1):'entry';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
 addEventListener('hashchange',route);
 
@@ -935,7 +935,7 @@ onAuthStateChanged(auth,async u=>{
     myName=p.name||p.username}
   $('#login').hidden=true;
   $('#whoName').innerHTML='الداخل: <b>'+esc(myName)+'</b> · '+(isAdmin?'مسؤول':'مدخل بيانات')+' · <span style="font-size:12px">إصدار '+esc(APPV)+'</span>';
-  $('#ownerWrap').hidden=!isAdmin;$('#navUsers').hidden=!isAdmin;$('#navDmg').hidden=!isAdmin;$('#navAud').hidden=!isAdmin;$('#navAlr').hidden=!isAdmin;
+  $('#ownerWrap').hidden=!isAdmin;$('#navUsers').hidden=!isAdmin;$('#navDmg').hidden=!isAdmin;$('#navAud').hidden=!isAdmin;$('#navRep').hidden=!isAdmin;$('#navAlr').hidden=!isAdmin;
   document.querySelectorAll('.adm').forEach(e=>e.hidden=!isAdmin);
   route();
   listen('trips',v=>{trips=v;if(isAdmin)setTimeout(restoreAppr,0)},'الرحلات');listen('advs',v=>advs=v,'السلف');listen('rates',v=>rates=v,'المناطق');listen('drivers',v=>xdrv=v,'السواق');
