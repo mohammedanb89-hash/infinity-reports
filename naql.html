@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-19.8">
+<meta name="app-version" content="2026-12-20.1">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -88,7 +88,7 @@ nav a.on{color:#fff;background:var(--pr);box-shadow:0 -2px 6px rgba(11,79,138,.2
     <div class="advbox" id="advbox"></div>
   </div>
   <div class="kpis" id="kpis"></div>
-  <nav><a href="#entry" data-v="entry">إدخال رحلة</a><a href="#log" data-v="log">السجل والتدقيق</a><a href="#rates" data-v="rates">جدول الأجور</a><a href="#advs" data-v="advs">السلف</a><a href="#rep" data-v="rep">التقرير الشهري</a><a href="#dmg" data-v="dmg" id="navDmg" hidden>التالف</a><a href="#users" data-v="users" id="navUsers" hidden>المستخدمين</a></nav>
+  <nav><a href="#entry" data-v="entry">إدخال رحلة</a><a href="#log" data-v="log">السجل والتدقيق</a><a href="#rates" data-v="rates">جدول الأجور</a><a href="#advs" data-v="advs">السلف</a><a href="#rep" data-v="rep">التقرير الشهري</a><a href="#aud" data-v="aud" id="navAud" hidden>التدقيق <span id="audBadge" class="audb" hidden></span></a><a href="#dmg" data-v="dmg" id="navDmg" hidden>التالف</a><a href="#users" data-v="users" id="navUsers" hidden>المستخدمين</a></nav>
   <div id="advBanner" hidden></div>
   <style>
   #alerts{margin-top:14px;border:2px solid var(--red);border-radius:10px;overflow:hidden}
@@ -109,6 +109,10 @@ nav a.on{color:#fff;background:var(--pr);box-shadow:0 -2px 6px rgba(11,79,138,.2
 .view{display:none}.view.on{display:block}
 .seqn{display:inline-block;min-width:24px;padding:1px 6px;margin-inline-end:6px;border-radius:999px;background:var(--pr);color:#fff;font-size:12px;font-weight:700;text-align:center}
 .dmg-r{width:100%;min-width:120px;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit;background:var(--bg)}.rt-hi{color:#b42318;font-weight:700}.rt-md{color:#9a5300;font-weight:700}
+.audb{display:inline-block;min-width:20px;padding:0 6px;margin-inline-start:4px;border-radius:10px;background:#b42318;color:#fff;font-size:12px;line-height:20px;text-align:center}
+.aud-card{border:1px solid #ef8a8a;background:#fff7f7;border-radius:10px;padding:10px 12px;margin:8px 0}.aud-card .ah{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:700}.aud-card .ah span{font-weight:400;color:var(--mut)}
+.aud-card ul{margin:6px 0 8px;padding-inline-start:20px}.aud-card li.bad{color:#b42318}.aud-card li.warn{color:#9a5300}.aud-act{display:flex;gap:8px;flex-wrap:wrap}
+.aud-ok{border:1px solid #1f8a4c;background:#e7f6ec;border-radius:10px;padding:10px 12px;margin:8px 0;color:#14532d}.mini.b-ok{background:#e7f6ec;color:#14532d;border-color:#1f8a4c}.mini.b-ok:hover{background:#d1f0dc}
 .rep h3{margin:18px 0 8px;font-size:17px}.rep .rk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .rep .rk div{padding:10px 12px;border-inline-start:1px solid var(--line);background:var(--bg)}.rep .rk b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.rep .rk span{font-size:12px;color:var(--mut)}
 .rep table{width:100%;border-collapse:collapse;font-size:14px}.rep th,.rep td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right!important;vertical-align:middle}.rep td.n,.rep th.n{text-align:center!important;font-variant-numeric:tabular-nums}.rep th{background:var(--pan);color:var(--ink);font-weight:700;white-space:nowrap}
@@ -192,7 +196,8 @@ fieldset.dr legend button{min-height:32px;padding:0 10px;font-size:13px;color:va
 @media print{
   @page{size:A4 landscape;margin:10mm}
   body *{visibility:hidden}
-  #v-log,#v-log *,#v-rep,#v-rep *,#v-dmg,#v-dmg *{visibility:visible}
+  #v-log,#v-log *,#v-rep,#v-rep *,#v-dmg,#v-dmg *,#v-aud,#v-aud *{visibility:visible}
+  #v-aud{position:absolute;inset:0 0 auto 0}.audtools,.aud-act{display:none!important}
   #v-dmg{position:absolute;inset:0 0 auto 0}.dmgtools{display:none!important}.dmg-r{border:0!important;background:transparent!important;padding:0!important}
   #v-rep{position:absolute;inset:0 0 auto 0}.reptools{display:none!important}.rep .rk b{font-size:15px}.rep table{font-size:11px}.rep th,.rep td{padding:3px 6px}.rep h3{margin:10px 0 4px;font-size:14px}
   #v-log{position:absolute;inset:0 0 auto 0}
@@ -303,6 +308,16 @@ tr.adone>td:first-child{box-shadow:inset -4px 0 0 #1f8a4c}tr.awip>td:first-child
     <button type="button" id="printRep" class="lt-print">🖨 طباعة التقرير</button>
   </div></div>
   <div id="repBody"></div>
+</section>
+
+<section class="view" id="v-aud">
+  <div class="logtools audtools"><div class="lt-row">
+    <label class="lt-sel"><span>السلفة</span><select id="audA"><option value="">كل السلف</option></select></label>
+    <label class="chip"><input type="checkbox" id="audWarn"><span>اعرض الملاحظات المقبولة أيضاً</span></label>
+    <span class="lt-count" id="audCount"></span>
+    <button type="button" id="printAud" class="lt-print">🖨 طباعة تقرير التدقيق</button>
+  </div></div>
+  <div id="audBody"></div>
 </section>
 
 <section class="view" id="v-dmg">
@@ -593,7 +608,54 @@ function renderDmg(){const el=$('#dmgBody');if(!el||!isAdmin)return;const mi=$('
   h+=`<h3>تفاصيل التالف</h3><div class="tw"><table><thead><tr><th>اسم المادة</th><th>الصنف</th><th class="n">كمية الإتلاف</th><th class="n">رقم المستند</th><th class="n">تاريخ الإتلاف</th><th class="n">كمية التجهيز (7 أيام قبل)</th><th class="n">نسبة التالف</th><th class="n">كلفة المادة</th><th class="n">كلفة التالف</th><th>السبب</th></tr></thead><tbody>${L.map(m=>{const r=ratio(m.qty,m.supply7);return `<tr><td>${esc(m.name)}${m.wh&&m.wh!=='المخزن الرئيسي'?`<div class="sm">${esc(m.wh)}</div>`:''}</td><td>${esc(m.cat||'—')}</td><td class="n">${q2(m.qty)} ${esc(m.unit||'')}</td><td class="n">${esc(String(m.docNo||'').replace(/^DAM-01-2026-0*/,''))}</td><td class="n">${esc(m.date||'')}</td><td class="n">${m.supply7==null?'—':q2(m.supply7)}</td><td class="n"><span class="${rc(r)}">${m.supply7>0?pf(r):m.supply7===0?'ماكو تجهيز':'—'}</span></td><td class="n">${fmt(Math.round(m.uc||0))}</td><td class="n"><b>${fmt(Math.round(cost(m)))}</b></td><td><input class="dmg-r" data-id="${esc(m.id)}" value="${esc(m.reason||'')}" placeholder="اكتب السبب"></td></tr>`}).join('')||'<tr><td colspan="10" style="text-align:center;color:var(--mut)">ماكو تالف بهالشهر</td></tr>'}</tbody><tfoot><tr><td>المجموع</td><td></td><td class="n"></td><td></td><td></td><td></td><td class="n">${pf(ratio(sq,ss))}</td><td></td><td class="n">${fmt(Math.round(C(L)))}</td><td></td></tr></tfoot></table></div></div>`;
   if(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('dmg-r'))return;
   el.innerHTML=h}
-function renderAll(){renderRep();renderDmg();renderAdvPick();renderUsers();renderAdv();kpis();renderAlerts();renderPending();renderLog();renderRates();renderDrivers();hints()}
+
+/* ---------- audit page ---------- */
+const AI=t=>(t.audit&&t.audit.items||[]).map(x=>[x[0],String(x[1]||'')]);
+const isBadT=t=>t.audit&&(t.audit.meter==='bad'||AI(t).some(x=>x[0]==='bad'));
+const actT=t=>t.status!=='مهملة';
+function audGroups(L){const m=new Map();for(const t of L){const k=t.grp||t.id;if(!m.has(k))m.set(k,[]);m.get(k).push(t)}return [...m.values()]}
+function renderAud(){const el=$('#audBody');if(!el||!isAdmin)return;
+  const T=trips.filter(t=>actT(t)&&!isPend(t));
+  const pendG=audGroups(T.filter(isBadT));const fixG=audGroups(T.filter(t=>t.fix&&t.fix.length));
+  const b=$('#audBadge');if(b){b.textContent=pendG.length;b.hidden=!pendG.length}
+  const sa=$('#audA'),sv=sa.value;const AL=advs.slice().sort((a,b)=>b.no-a.no);
+  sa.innerHTML='<option value="">كل السلف</option>'+AL.map(a=>`<option value="${esc(a.no)}" ${String(a.no)===sv?'selected':''}>سلفة ${esc(a.no)} · ${esc((ADVST[a.status]||['',a.status||''])[1])}</option>`).join('');
+  const inA=t=>!sv||String(t.adv)===sv;const showW=$('#audWarn').checked;
+  const P=pendG.filter(g=>inA(g[0]));const F=fixG.filter(g=>inA(g[0]));
+  const unr=(mats.find(m=>m.id==='auditUnreg')||{});const UR=(unr.list||[]).filter(u=>!u.ignored);
+  $('#audCount').textContent=P.length+' تحتاج موافقتك · '+F.length+' عند المدخل للتصحيح';
+  const dstr=v=>{if(!v)return '';const d=new Date(typeof v==='number'?v:v);return isNaN(d)?String(v).slice(0,10):d.toLocaleString('en-GB',{timeZone:'Asia/Baghdad',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
+  const head=g=>{const t=g[0];return `<div class="ah">سلفة ${esc(t.adv)} · ${esc(t.trip||(t.kind==='داخلي'?'نقل داخلي':'بدون رحلة'))}${t.inv?' · فاتورة '+esc(INV(t).join(' + ')):''}<span>${esc(t.cust||'')}</span><span>${esc(g.map(x=>x.drv).filter(Boolean).join(' + '))}</span><span>المبلغ ${fmt(g.reduce((s,x)=>s+(x.total||0),0))}</span><span>${esc(t.ownerName||nameOf(t.owner))}</span></div>`};
+  const items=(g,kinds)=>{const seen=new Set(),out=[];for(const t of g){if(t.audit&&t.audit.meter==='bad'&&kinds.includes('bad')){const k='m'+(t.audit.invMeter||'');if(!seen.has(k)){seen.add(k);out.push(['bad','المترية ما تطابق موارد'+(t.audit.invMeter?' (موارد '+t.audit.invMeter+')':'')])}}for(const x of AI(t))if(kinds.includes(x[0])&&!seen.has(x[1])){seen.add(x[1]);out.push(x)}}return out};
+  let h=`<div class="rep"><div class="rh">تقرير التدقيق · سلفة النقل · فرع كربلاء${sv?' · سلفة '+esc(sv):''}</div><div class="rs">التدقيق يطابق كل سلفة ويّا نفس السلفة بموارد، والرحلات والفواتير والمترية والأجور والكروة · تاريخ الطباعة ${today()}</div>
+  <div class="rk" style="margin-top:10px">
+   <div><b class="${P.length?'rt-hi':''}">${fmt(P.length)}</b><span>تحتاج موافقتك</span></div>
+   <div><b>${fmt(F.length)}</b><span>عند المدخل للتصحيح</span></div>
+   <div><b>${fmt(advs.filter(a=>a.status==='مرحّلة').length)}</b><span>سلف مرحّلة للتدقيق</span></div>
+   <div><b>${fmt(advs.filter(a=>a.status==='مدققة').length)}</b><span>سلف مدققة</span></div>
+   <div><b class="${UR.length?'rt-md':''}">${fmt(UR.length)}</b><span>رحلات بموارد مو مسجّلة</span></div>
+  </div>`;
+  h+='<h3>🔴 مشاكل تحتاج موافقتك</h3>';
+  h+=P.length?P.map(g=>`<div class="aud-card">${head(g)}<ul>${items(g,showW?['bad','warn']:['bad']).map(x=>`<li class="${x[0]}">${esc(x[1])}</li>`).join('')}</ul><div class="aud-act"><button type="button" class="mini b-ok" data-aok="${esc(g[0].grp||g[0].id)}">✓ موافق</button><button type="button" class="mini b-ed" data-afix="${esc(g[0].grp||g[0].id)}">✎ ارجعها للمدخل يصحّحها</button></div></div>`).join(''):'<div class="aud-ok">✓ ماكو مشاكل تنتظر موافقتك</div>';
+  const ready=AL.filter(a=>a.status==='مرحّلة'&&(!sv||String(a.no)===sv)).filter(a=>{const L=trips.filter(t=>String(t.adv)===String(a.no)&&actT(t)&&!isPend(t));return L.length&&L.every(t=>t.audit)&&!L.some(isBadT)&&!L.some(t=>t.fix&&t.fix.length)});
+  if(ready.length)h+='<h3>✅ سلف جاهزة للاعتماد</h3>'+ready.map(a=>`<div class="aud-ok">سلفة ${esc(a.no)} · ${esc(a.ownerName||'')} · كل إدخالاتها مدققة وماكو مشاكل <span class="aud-act" style="display:inline-flex;margin-inline-start:10px"><button type="button" class="mini b-ok" data-adone="${esc(a.no)}">اعتمدها مدققة</button></span></div>`).join('');
+  if(F.length)h+='<h3>✎ عند المدخل للتصحيح</h3><div class="tw"><table><thead><tr><th>السلفة</th><th>الرحلة / الفاتورة</th><th>السائق</th><th>المطلوب تصحيحه</th></tr></thead><tbody>'+F.map(g=>{const t=g[0];return `<tr><td>${esc(t.adv)}</td><td>${esc(t.trip||'')} ${esc(INV(t).join(' + '))}</td><td>${esc(g.map(x=>x.drv).filter(Boolean).join(' + '))}</td><td>${esc([...new Set(g.flatMap(x=>x.fix||[]))].join(' · '))}</td></tr>`}).join('')+'</tbody></table></div>';
+  h+='<h3>خلاصة التدقيق حسب السلفة</h3><div class="tw"><table><thead><tr><th>السلفة</th><th>صاحبها</th><th>الحالة</th><th class="n">المبلغ</th><th class="n">المصروف</th><th class="n">الإدخالات</th><th class="n">مدققة</th><th class="n">✓ سليمة</th><th class="n">ملاحظات مقبولة</th><th class="n">تحتاج موافقة</th><th class="n">عند المدخل</th><th class="n">آخر تدقيق</th></tr></thead><tbody>'+AL.filter(a=>!sv||String(a.no)===sv).map(a=>{const L=trips.filter(t=>String(t.adv)===String(a.no)&&actT(t)&&!isPend(t));const G=audGroups(L);const au=G.filter(g=>g.every(t=>t.audit)).length;const bd=G.filter(g=>g.some(isBadT)).length;const wn=G.filter(g=>!g.some(isBadT)&&g.some(t=>AI(t).some(x=>x[0]==='warn'))).length;const fx=G.filter(g=>g.some(t=>t.fix&&t.fix.length)).length;const okc=G.filter(g=>g.every(t=>t.audit)&&!g.some(isBadT)&&!g.some(t=>AI(t).some(x=>x[0]==='warn'))).length;
+    return `<tr class="${a.status==='مدققة'?'adone':'awip'}"><td>سلفة ${esc(a.no)}</td><td>${esc(a.ownerName||'')}</td><td>${esc((ADVST[a.status]||['',a.status||''])[1])}</td><td class="n">${fmt(a.amount)}</td><td class="n">${fmt(spentOf(a.no))}</td><td class="n">${fmt(G.length)}</td><td class="n">${fmt(au)}</td><td class="n">${fmt(okc)}</td><td class="n">${fmt(wn)}</td><td class="n ${bd?'rt-hi':''}">${fmt(bd)}</td><td class="n">${fmt(fx)}</td><td class="n">${esc(dstr(a.auditedAt||a.autoAuditDone||a.autoAuditAt))}</td></tr>`}).join('')+'</tbody></table></div>';
+  const SM=AL.filter(a=>(!sv||String(a.no)===sv)&&a.auditSummary);
+  if(SM.length)h+='<h3>مطابقة السلفة ويّا موارد</h3>'+SM.map(a=>{const s=a.auditSummary;return `<div class="${(s.mismatches||[]).length?'aud-card':'aud-ok'}"><div class="ah">سلفة ${esc(a.no)}<span>${esc(dstr(s.at))}</span></div>${s.text?`<div style="margin:4px 0">${esc(s.text)}</div>`:''}${(s.mismatches||[]).length?'<ul>'+s.mismatches.map(m=>`<li class="bad">${esc(m)}</li>`).join('')+'</ul>':''}</div>`}).join('');
+  if(UR.length)h+='<h3>رحلات بموارد مو مسجّلة بأي سلفة</h3><div class="rs">'+esc(unr.at?'آخر فحص: '+dstr(unr.at):'')+' · الرحلات المهملة بموارد ما تنحسب</div><div class="tw"><table><thead><tr><th>الرحلة</th><th>التاريخ</th><th>السائق</th><th>ملاحظة</th><th></th></tr></thead><tbody>'+UR.map(u=>`<tr><td>${esc(u.trip)}</td><td>${esc(u.date||'')}</td><td>${esc(u.drv||'')}</td><td>${esc(u.note||'')}</td><td><span class="aud-act"><button type="button" class="mini b-cp" data-aign="${esc(u.trip)}">ما تنحسب</button></span></td></tr>`).join('')+'</tbody></table></div>';
+  if(showW){const W=audGroups(T.filter(t=>inA(t)&&!isBadT(t)&&AI(t).some(x=>x[0]==='warn')));h+='<h3>🟡 ملاحظات مقبولة</h3><div class="tw"><table><thead><tr><th>السلفة</th><th>الرحلة / الفاتورة</th><th>السائق</th><th>الملاحظة</th></tr></thead><tbody>'+(W.map(g=>{const t=g[0];return `<tr><td>${esc(t.adv)}</td><td>${esc(t.trip||'')} ${esc(INV(t).join(' + '))}</td><td>${esc(g.map(x=>x.drv).filter(Boolean).join(' + '))}</td><td>${esc(items(g,['warn']).map(x=>x[1]).join(' · '))}</td></tr>`}).join('')||'<tr><td colspan="4" style="text-align:center;color:var(--mut)">ماكو</td></tr>')+'</tbody></table></div>'}
+  h+='</div>';el.innerHTML=h}
+$('#audA').addEventListener('input',renderAud);$('#audWarn').addEventListener('input',renderAud);$('#printAud').addEventListener('click',()=>window.print());
+$('#audBody').addEventListener('click',async e=>{const bt=e.target.closest('button');if(!bt)return;const gid=bt.dataset.aok||bt.dataset.afix;
+  try{if(gid){const g=trips.filter(t=>(t.grp||t.id)===gid&&actT(t));
+      if(bt.dataset.aok){for(const t of g){if(!isBadT(t))continue;const a=t.audit;await updateDoc(doc(fs,'trips',t.id),{audit:{...a,meter:a.meter==='bad'?'ok':a.meter,items:(a.items||[]).map(x=>x[0]==='bad'?{0:'warn',1:String(x[1]).replace(/ — ينتظر قرار الأدمن/,'')+' — مقبول من الأدمن'}:{0:x[0],1:String(x[1]||'')}),acceptedBy:me,acceptedAt:Date.now()}})}msg('انقبلت')}
+      else{if(!confirm('ترجع هذا الإدخال للمدخل حتى يصحّحه؟'))return;for(const t of g){if(!isBadT(t))continue;const fx=[...(t.audit.meter==='bad'?['المترية ما تطابق موارد'+(t.audit.invMeter?' ('+t.audit.invMeter+')':'')]:[]),...AI(t).filter(x=>x[0]==='bad').map(x=>x[1].replace(/ — ينتظر قرار الأدمن/,''))];await updateDoc(doc(fs,'trips',t.id),{fix:fx,prevAudit:t.audit,audit:null,approved:false})}msg('انبعثت للمدخل')}}
+    else if(bt.dataset.adone){await updateDoc(doc(fs,'advs','a'+bt.dataset.adone),{status:'مدققة',auditedAt:new Date().toISOString(),auditedBy:'admin'});msg('السلفة '+bt.dataset.adone+' صارت مدققة')}
+    else if(bt.dataset.aign){const u=mats.find(m=>m.id==='auditUnreg');if(u)await updateDoc(doc(fs,'materials','auditUnreg'),{list:(u.list||[]).map(x=>x.trip===bt.dataset.aign?{...x,ignored:true}:x)})}
+  }catch(err){msg('ما انحفظ: '+(err&&err.message||err),true)}});
+function renderAll(){renderRep();renderDmg();renderAud();renderAdvPick();renderUsers();renderAdv();kpis();renderAlerts();renderPending();renderLog();renderRates();renderDrivers();hints()}
 
 /* ---------- entry form ---------- */
 const isIn=()=>document.querySelector('input[name=kind]:checked').value==='داخلي';
@@ -828,7 +890,7 @@ $('#printLog').addEventListener('click',()=>{const sel=$('#advF').value||adv;con
 $('#repM').addEventListener('input',renderRep);$('#advPick').addEventListener('input',()=>{renderAdv();kpis()});$('#dmgM').addEventListener('input',renderDmg);['dmgC','dmgW','dmgD1','dmgD2','dmgQ','dmgHi','dmgNoSup','dmgNoR'].forEach(i=>$('#'+i).addEventListener('input',renderDmg));$('#printDmg').addEventListener('click',()=>window.print());
 $('#dmgBody').addEventListener('change',async e=>{const i=e.target.closest('.dmg-r');if(!i)return;try{await updateDoc(doc(fs,'materials',i.dataset.id),{reason:i.value.trim(),reasonBy:me,reasonAt:Date.now()});msg('انحفظ السبب')}catch(err){msg('تعذّر حفظ السبب: '+(err&&err.message||err),true)}});$('#printRep').addEventListener('click',()=>window.print());
 ['q','onlyBad'].forEach(i=>$('#'+i).addEventListener('input',renderLog));['allAdv','advF'].forEach(i=>$('#'+i).addEventListener('input',()=>{renderAdv();kpis();renderLog()}));
-function route(){const ok=['entry','log','rates','advs','rep'].concat(isAdmin?['users','dmg']:[]);const v=ok.includes(location.hash.slice(1))?location.hash.slice(1):'entry';
+function route(){const ok=['entry','log','rates','advs','rep'].concat(isAdmin?['users','dmg','aud']:[]);const v=ok.includes(location.hash.slice(1))?location.hash.slice(1):'entry';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
 addEventListener('hashchange',route);
 
@@ -870,11 +932,11 @@ onAuthStateChanged(auth,async u=>{
     myName=p.name||p.username}
   $('#login').hidden=true;
   $('#whoName').innerHTML='الداخل: <b>'+esc(myName)+'</b> · '+(isAdmin?'مسؤول':'مدخل بيانات')+' · <span style="font-size:12px">إصدار '+esc(APPV)+'</span>';
-  $('#ownerWrap').hidden=!isAdmin;$('#navUsers').hidden=!isAdmin;$('#navDmg').hidden=!isAdmin;
+  $('#ownerWrap').hidden=!isAdmin;$('#navUsers').hidden=!isAdmin;$('#navDmg').hidden=!isAdmin;$('#navAud').hidden=!isAdmin;
   document.querySelectorAll('.adm').forEach(e=>e.hidden=!isAdmin);
   route();
   listen('trips',v=>{trips=v;if(isAdmin)setTimeout(restoreAppr,0)},'الرحلات');listen('advs',v=>advs=v,'السلف');listen('rates',v=>rates=v,'المناطق');listen('drivers',v=>xdrv=v,'السواق');
-  if(isAdmin){unsubs.push(onSnapshot(collection(fs,'users'),s=>{users=s.docs.map(d=>Object.assign({id:d.id},d.data()));renderAll()}));unsubs.push(onSnapshot(collection(fs,'materials'),s=>{mats=s.docs.map(d=>Object.assign({id:d.id},d.data()));renderDmg()}));
+  if(isAdmin){unsubs.push(onSnapshot(collection(fs,'users'),s=>{users=s.docs.map(d=>Object.assign({id:d.id},d.data()));renderAll()}));unsubs.push(onSnapshot(collection(fs,'materials'),s=>{mats=s.docs.map(d=>Object.assign({id:d.id},d.data()));renderDmg();renderAud()}));
     window.naqlAdmin={trips:()=>trips.map(t=>({...t})),advs:()=>advs.map(a=>({...a})),setAudit:(id,audit)=>updateDoc(doc(fs,'trips',id),{audit}),setFix:(id,fix)=>updateDoc(doc(fs,'trips',id),{fix}),setCont:(id,cont)=>updateDoc(doc(fs,'trips',id),{cont}),
       renumAdv:async(from,to)=>{const A=advs.find(x=>String(x.no)===String(from));if(!A)throw new Error('no adv '+from);if(advs.some(x=>String(x.no)===String(to)))throw new Error('adv '+to+' exists');
         const {id,...d}=A;await setDoc(doc(fs,'advs','a'+to),{...d,no:Number(to),renumberedFrom:Number(from)});
