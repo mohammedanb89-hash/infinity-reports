@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-20.3">
+<meta name="app-version" content="2026-12-20.4">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -357,7 +357,7 @@ tr.adone>td:first-child{box-shadow:inset -4px 0 0 #1f8a4c}tr.awip>td:first-child
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,createUserWithEmailAndPassword} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {initializeFirestore,collection,doc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,getDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {initializeFirestore,collection,doc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,getDoc,getDocsFromServer,writeBatch} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const CFG={apiKey:"AIzaSyCGhoDQecHt9V3_dktjE1KAJZ55wg2yTxc",authDomain:"infinity-trnasportation.firebaseapp.com",projectId:"infinity-trnasportation",storageBucket:"infinity-trnasportation.firebasestorage.app",messagingSenderId:"605365977292",appId:"1:605365977292:web:69a324a04b3cd49c11c269"};
 const DOMAIN='infinity-naql.app',ADMIN_EMAIL='admin@'+DOMAIN;
@@ -608,9 +608,39 @@ function renderDmg(){const el=$('#dmgBody');if(!el||!isAdmin)return;const mi=$('
   h+=tbl('الخلاصة حسب الصنف',['الصنف','عدد المواد','الكمية التالفة','كمية التجهيز (7 أيام)','نسبة التالف','الكلفة'],grp(L,m=>m.cat).map(([k,a])=>{const q=a.reduce((s,m)=>s+(m.qty||0),0),sp=a.reduce((s,m)=>s+(m.supply7||0),0),qs=a.filter(m=>m.supply7>0).reduce((s,m)=>s+(m.qty||0),0);const r=ratio(qs,sp);return [esc(k),fmt(a.length),q2(q),q2(sp),`<span class="${rc(r)}">${pf(r)}</span>`,fmt(Math.round(C(a)))]}),['المجموع',fmt(L.length),'','','<span class="'+rc(ratio(sq,ss))+'">'+pf(ratio(sq,ss))+'</span>',fmt(Math.round(C(L)))]);
   h+=tbl('الخلاصة حسب السبب',['السبب','عدد المواد','الكلفة'],grp(L,m=>(m.reason||'').trim()||'بدون سبب').map(([k,a])=>[esc(k),fmt(a.length),fmt(Math.round(C(a)))]));
   h+=tbl('أعلى 10 مواد كلفة',['المادة','الصنف','الكمية','الكلفة'],L.slice().sort((a,b)=>cost(b)-cost(a)).slice(0,10).map(m=>[esc(m.name),esc(m.cat||''),q2(m.qty)+' '+esc(m.unit||''),fmt(Math.round(cost(m)))]));
-  h+=`<h3>تفاصيل التالف</h3><div class="tw"><table><thead><tr><th>اسم المادة</th><th>الصنف</th><th class="n">كمية الإتلاف</th><th class="n">رقم المستند</th><th class="n">تاريخ الإتلاف</th><th class="n">كمية التجهيز (7 أيام قبل)</th><th class="n">نسبة التالف</th><th class="n">كلفة المادة</th><th class="n">كلفة التالف</th><th>السبب</th></tr></thead><tbody>${L.map(m=>{const r=ratio(m.qty,m.supply7);return `<tr><td>${esc(m.name)}${m.wh&&m.wh!=='المخزن الرئيسي'?`<div class="sm">${esc(m.wh)}</div>`:''}</td><td>${esc(m.cat||'—')}</td><td class="n">${q2(m.qty)} ${esc(m.unit||'')}</td><td class="n">${esc(String(m.docNo||'').replace(/^DAM-01-2026-0*/,''))}</td><td class="n">${esc(m.date||'')}</td><td class="n">${m.supply7==null?'—':q2(m.supply7)}</td><td class="n"><span class="${rc(r)}">${m.supply7>0?pf(r):m.supply7===0?'ماكو تجهيز':'—'}</span></td><td class="n">${fmt(Math.round(m.uc||0))}</td><td class="n"><b>${fmt(Math.round(cost(m)))}</b></td><td><input class="dmg-r" data-id="${esc(m.id)}" value="${esc(m.reason||'')}" placeholder="اكتب السبب"></td></tr>`}).join('')||'<tr><td colspan="10" style="text-align:center;color:var(--mut)">ماكو تالف بهالشهر</td></tr>'}</tbody><tfoot><tr><td>المجموع</td><td></td><td class="n"></td><td></td><td></td><td></td><td class="n">${pf(ratio(sq,ss))}</td><td></td><td class="n">${fmt(Math.round(C(L)))}</td><td></td></tr></tfoot></table></div></div>`;
+  h+=`<h3>تفاصيل التالف</h3><div class="tw"><table><thead><tr><th>اسم المادة</th><th>الصنف</th><th class="n">كمية الإتلاف</th><th class="n">رقم المستند</th><th class="n">تاريخ الإتلاف</th><th class="n">كمية التجهيز (7 أيام قبل)</th><th class="n">نسبة التالف</th><th class="n">كلفة المادة</th><th class="n">كلفة التالف</th><th>السبب</th></tr></thead><tbody>${L.map(m=>{const r=ratio(m.qty,m.supply7);return `<tr><td>${esc(m.name)}${m.wh&&m.wh!=='المخزن الرئيسي'?`<div class="sm">${esc(m.wh)}</div>`:''}</td><td>${esc(m.cat||'—')}</td><td class="n">${q2(m.qty)} ${esc(m.unit||'')}</td><td class="n">${esc(String(m.docNo||'').replace(/^DAM-01-2026-0*/,''))}${m.approved===false?'<div class="sm" style="color:#b42318">بانتظار الموافقة</div>':''}</td><td class="n">${esc(m.date||'')}</td><td class="n">${m.supply7==null?'—':q2(m.supply7)}</td><td class="n"><span class="${rc(r)}">${m.supply7>0?pf(r):m.supply7===0?'ماكو تجهيز':'—'}</span></td><td class="n">${fmt(Math.round(m.uc||0))}</td><td class="n"><b>${fmt(Math.round(cost(m)))}</b></td><td><input class="dmg-r" data-id="${esc(m.id)}" value="${esc(m.reason||'')}" placeholder="اكتب السبب"></td></tr>`}).join('')||'<tr><td colspan="10" style="text-align:center;color:var(--mut)">ماكو تالف بهالشهر</td></tr>'}</tbody><tfoot><tr><td>المجموع</td><td></td><td class="n"></td><td></td><td></td><td></td><td class="n">${pf(ratio(sq,ss))}</td><td></td><td class="n">${fmt(Math.round(C(L)))}</td><td></td></tr></tfoot></table></div></div>`;
   if(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('dmg-r'))return;
   el.innerHTML=h}
+
+/* ---------- damage sync from MAWARED (naql-damage-sync skill): receives {docs} by postMessage and writes the 'materials' rows the damage tab reads ---------- */
+const MAW='https://infinitygroup.erp-iraq.com';
+function dmgKey(no){const m=/^DAM-01-2026-0*(\d+)$/.exec(no);return m?m[1]:no}
+function planDmg(docs,old,now){const sets=[],dels=[],res={n:0,added:0,changed:0,same:0,del:0,skipped:0};const r3=x=>Math.round(x*1000)/1000;
+  for(const d of docs||[]){if(!d||!/^DAM-[\w-]+$/.test(String(d.no))||!/^\d{4}-\d\d-\d\d$/.test(String(d.date)))continue;
+    const ex=old.filter(m=>m.type==='damage'&&m.docNo===d.no);
+    if(d.deleted){if(ex.length){ex.forEach(m=>dels.push(m.id));res.del++}continue}
+    const L=d.lines||[];if(d.stale||!L.length){res.skipped++;continue}
+    res.n++;
+    const sum=(a,f)=>a.reduce((s,x)=>s+(+f(x)||0),0);const codes=a=>[...new Set(a)].sort().join('|');
+    const same=ex.length&&Math.abs(sum(ex,m=>m.qty)-sum(L,l=>l.qty))<0.01&&Math.abs(sum(ex,m=>m.cost)-sum(L,l=>l.tc))<=L.length+ex.length&&codes(ex.map(m=>m.code))===codes(L.map(l=>String(l.part)))&&ex.every(m=>m.date===d.date);
+    if(same){res.same++;const ap=!!d.approved;ex.forEach(m=>{if((m.approved!==false)!==ap)sets.push([m.id,{...m,approved:ap}])});continue}
+    ex.length?res.changed++:res.added++;const keep=new Set();
+    L.forEach((l,i)=>{const id='dmg_'+dmgKey(d.no)+'_'+(i+1);keep.add(id);const o=ex.find(m=>m.code===String(l.part)&&m.name===l.name&&(m.reason||'').trim())||ex.find(m=>m.code===String(l.part)&&(m.reason||'').trim());
+      const bad=/^لم تُقرأ/.test(l.note||'');const row={type:'damage',src:'MAWARED',docNo:d.no,date:d.date,row:i+1,wh:d.wh||'',code:String(l.part||''),name:String(l.name||''),cat:String(l.cat||''),unit:String(l.unit||''),qty:r3(+l.qty||0),cost:Math.round(+l.tc||0),uc:l.qty?Math.round(l.tc/l.qty*100)/100:0,supply7:bad||l.outAll==null?null:r3(+l.outAll),supply7Wh:bad?null:r3(+l.outQty||0),supplyBasis:'حركة مادة مخزنية · اخراج مخزني · 7 أيام قبل الإتلاف · كل المخازن',approved:!!d.approved,reason:o?o.reason:'',at:now};
+      if(o){if(o.reasonBy)row.reasonBy=o.reasonBy;if(o.reasonAt)row.reasonAt=o.reasonAt}
+      sets.push([id,row])});
+    ex.forEach(m=>{if(!keep.has(m.id))dels.push(m.id)})}
+  return {sets,dels,res}}
+async function saveDmg(p){if(!isAdmin)throw new Error('not admin');
+  const old=(await getDocsFromServer(collection(fs,'materials'))).docs.map(d=>({...d.data(),id:d.id}));
+  const {sets,dels,res}=planDmg(p.docs,old,Date.now());
+  const ops=sets.map(([id,d])=>{const {id:_,...v}=d;return b=>b.set(doc(fs,'materials',id),v)}).concat(dels.map(id=>b=>b.delete(doc(fs,'materials',id))));
+  for(let i=0;i<ops.length;i+=400){const b=writeBatch(fs);ops.slice(i,i+400).forEach(f=>f(b));await b.commit()}
+  return res}
+addEventListener('message',async e=>{if(e.origin!==MAW||!e.data||e.data.type!=='naql-dmg-data')return;
+  try{const r=await saveDmg(e.data);e.source.postMessage({type:'naql-dmg-done',...r},MAW);msg('تحدّث التالف من «موارد»: '+r.added+' مستند جديد، '+r.changed+' متغيّر، '+r.same+' بدون تغيير.')}
+  catch(err){e.source.postMessage({type:'naql-dmg-done',error:String(err&&err.message||err)},MAW)}});
+function dmgReady(){if(isAdmin&&window.opener)try{window.opener.postMessage({type:'naql-dmg-ready'},MAW)}catch(e){}}
 
 /* ---------- audit page ---------- */
 const AI=t=>(t.audit&&t.audit.items||[]).map(x=>[x[0],String(x[1]||'')]);
@@ -940,6 +970,7 @@ onAuthStateChanged(auth,async u=>{
   route();
   listen('trips',v=>{trips=v;if(isAdmin)setTimeout(restoreAppr,0)},'الرحلات');listen('advs',v=>advs=v,'السلف');listen('rates',v=>rates=v,'المناطق');listen('drivers',v=>xdrv=v,'السواق');
   if(isAdmin){unsubs.push(onSnapshot(collection(fs,'users'),s=>{users=s.docs.map(d=>Object.assign({id:d.id},d.data()));renderAll()}));unsubs.push(onSnapshot(collection(fs,'materials'),s=>{mats=s.docs.map(d=>Object.assign({id:d.id},d.data()));renderDmg();renderAud()}));
+    setTimeout(dmgReady,500);
     window.naqlAdmin={trips:()=>trips.map(t=>({...t})),advs:()=>advs.map(a=>({...a})),setAudit:(id,audit)=>updateDoc(doc(fs,'trips',id),{audit}),setFix:(id,fix)=>updateDoc(doc(fs,'trips',id),{fix}),setCont:(id,cont)=>updateDoc(doc(fs,'trips',id),{cont}),
       renumAdv:async(from,to)=>{const A=advs.find(x=>String(x.no)===String(from));if(!A)throw new Error('no adv '+from);if(advs.some(x=>String(x.no)===String(to)))throw new Error('adv '+to+' exists');
         const {id,...d}=A;await setDoc(doc(fs,'advs','a'+to),{...d,no:Number(to),renumberedFrom:Number(from)});
