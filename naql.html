@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>سلفة النقل – كربلاء</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="app-version" content="2026-12-20.1">
+<meta name="app-version" content="2026-12-20.2">
 <link rel="manifest" href="naql.webmanifest">
 <meta name="theme-color" content="#0b4f8a">
 <link rel="icon" href="naql-192.png">
@@ -75,8 +75,8 @@ header{border-bottom:3px solid var(--ink)}
 .kpi b{display:block;font-size:clamp(15px,1.6vw,18px);font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpi span{color:var(--mut);font-size:12px;line-height:1.3;display:block}
 .kpi.bad b{color:var(--red)}.kpi.warn b{color:var(--amb)}
-nav{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap;border-bottom:3px solid var(--pr);padding-bottom:0}
-nav a{padding:14px 24px;border-radius:10px 10px 0 0;text-decoration:none;color:var(--pr);background:#e3eef8;font-weight:700;font-size:18px;border:0;transition:background .15s}
+nav{display:flex;gap:6px;margin-top:20px;flex-wrap:wrap;border-bottom:3px solid var(--pr);padding-bottom:0}
+nav a{padding:12px 16px;border-radius:10px 10px 0 0;text-decoration:none;color:var(--pr);background:#e3eef8;font-weight:700;font-size:17px;border:0;transition:background .15s}
 nav a:hover{background:#cfe1f2}
 nav a.on{color:#fff;background:var(--pr);box-shadow:0 -2px 6px rgba(11,79,138,.25)}
 #msg{margin-top:10px;font-size:14px;color:var(--mut)}#msg.err{color:var(--red)}
@@ -88,19 +88,18 @@ nav a.on{color:#fff;background:var(--pr);box-shadow:0 -2px 6px rgba(11,79,138,.2
     <div class="advbox" id="advbox"></div>
   </div>
   <div class="kpis" id="kpis"></div>
-  <nav><a href="#entry" data-v="entry">إدخال رحلة</a><a href="#log" data-v="log">السجل والتدقيق</a><a href="#rates" data-v="rates">جدول الأجور</a><a href="#advs" data-v="advs">السلف</a><a href="#rep" data-v="rep">التقرير الشهري</a><a href="#aud" data-v="aud" id="navAud" hidden>التدقيق <span id="audBadge" class="audb" hidden></span></a><a href="#dmg" data-v="dmg" id="navDmg" hidden>التالف</a><a href="#users" data-v="users" id="navUsers" hidden>المستخدمين</a></nav>
+  <nav><a href="#entry" data-v="entry">إدخال رحلة</a><a href="#log" data-v="log">السجل والتدقيق</a><a href="#rates" data-v="rates">جدول الأجور</a><a href="#advs" data-v="advs">السلف</a><a href="#rep" data-v="rep">التقرير الشهري</a><a href="#alr" data-v="alr" id="navAlr" hidden>التنبيهات <span id="alrBadge" class="audb" hidden></span></a><a href="#aud" data-v="aud" id="navAud" hidden>التدقيق <span id="audBadge" class="audb" hidden></span></a><a href="#dmg" data-v="dmg" id="navDmg" hidden>التالف</a><a href="#users" data-v="users" id="navUsers" hidden>المستخدمين</a></nav>
   <div id="advBanner" hidden></div>
   <style>
   #alerts{margin-top:14px;border:2px solid var(--red);border-radius:10px;overflow:hidden}
   #alerts .ah{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--red);color:#fff;padding:10px 14px;font-weight:700;font-size:17px}
   #alerts .ah button{min-height:34px;background:#fff;color:var(--red);border:0;font-weight:700;font-size:14px}
-  #alerts ul{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto}
+  #alerts{margin-top:0}#alerts ul{list-style:none;margin:0;padding:0}
   #alerts li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid var(--line)}
   #alerts li b{color:var(--red)}#alerts li small{display:block;color:var(--mut);font-size:13px}
   #alerts li button{min-height:34px;font-size:14px;flex:none}
   #alerts.ok{border-color:var(--ok)}#alerts.ok .ah{background:var(--ok)}
   </style>
-  <div id="alerts" hidden></div>
   <div id="upd" hidden style="margin-top:12px;padding:12px 16px;border-radius:8px;background:var(--pr);color:#fff;font-weight:600;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span>⬆ أكو تحديث جديد · ينزل تلقائياً بعد ما تخلص الإدخال الحالي</span><button type="button" id="updBtn" style="background:#fff;color:var(--pr);border:0;font-weight:700">تحديث الآن</button></div>
   <div id="msg" role="status">جارٍ الاتصال…</div>
 </div></header>
@@ -308,6 +307,10 @@ tr.adone>td:first-child{box-shadow:inset -4px 0 0 #1f8a4c}tr.awip>td:first-child
     <button type="button" id="printRep" class="lt-print">🖨 طباعة التقرير</button>
   </div></div>
   <div id="repBody"></div>
+</section>
+
+<section class="view" id="v-alr">
+  <div id="alerts" hidden></div>
 </section>
 
 <section class="view" id="v-aud">
@@ -535,11 +538,11 @@ function renderAlerts(){const el=$('#alerts');if(!isAdmin){el.hidden=true;docume
   for(const a of advs.filter(a=>a.status==='مغلقة'&&(!viewOwner||a.owner===viewOwner)))items.push({p:0,go:'advs',txt:(a.ownerName||'المدخل')+' أغلق السلفة '+a.no,sub:'المصروف '+fmt(spentOf(a.no))+' من '+fmt(a.amount)+' · جاهزة للترحيل للتدقيق'});
   for(const r of rates.filter(isPendArea))items.push({p:0,go:'rates',txt:(r.byName||'المدخل')+' أضاف منطقة: '+r.area+' ('+r.zone+')',sub:'راجعها من جدول الأجور: تأكيد أو تعديل'});
   items.sort((a,b)=>a.p-b.p);
-  document.title=(items.length?'('+items.length+') ':'')+'سلفة النقل – كربلاء';
+  document.title=(items.length?'('+items.length+') ':'')+'سلفة النقل – كربلاء';{const bg=$('#alrBadge');if(bg){bg.textContent=items.length;bg.hidden=!items.length}}
   if(items.length>lastAlerts&&lastAlerts>=0)alertsOpen=true;lastAlerts=items.length;
   el.hidden=false;el.className=items.length?'':'ok';
-  el.innerHTML=`<div class="ah"><span>${items.length?'⚠ تنبيهات تحتاج انتباهك ('+items.length+')':'✓ ماكو تنبيهات: لا فواتير مكررة ولا أجور مخالفة'}</span>${items.length?`<button type="button" id="alT">${alertsOpen?'إخفاء':'عرض'}</button>`:''}</div>`+
-    (items.length&&alertsOpen?'<ul>'+items.map(i=>`<li><div><b>${esc(i.txt)}</b><small>${esc(i.sub)}</small></div>${i.go?`<button type="button" data-go="${esc(i.go)}">مراجعة</button>`:`<button type="button" data-aq="${esc(i.q)}">عرض بالسجل</button>`}</li>`).join('')+'</ul>':'');
+  el.innerHTML=`<div class="ah"><span>${items.length?'⚠ تنبيهات تحتاج انتباهك ('+items.length+')':'✓ ماكو تنبيهات: لا فواتير مكررة ولا أجور مخالفة'}</span></div>`+
+    (items.length?'<ul>'+items.map(i=>`<li><div><b>${esc(i.txt)}</b><small>${esc(i.sub)}</small></div>${i.go?`<button type="button" data-go="${esc(i.go)}">مراجعة</button>`:`<button type="button" data-aq="${esc(i.q)}">عرض بالسجل</button>`}</li>`).join('')+'</ul>':'');
 }
 $('#alerts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='alT'){alertsOpen=!alertsOpen;renderAlerts();return}
   if(b.dataset.go){location.hash=b.dataset.go;return}
@@ -890,7 +893,7 @@ $('#printLog').addEventListener('click',()=>{const sel=$('#advF').value||adv;con
 $('#repM').addEventListener('input',renderRep);$('#advPick').addEventListener('input',()=>{renderAdv();kpis()});$('#dmgM').addEventListener('input',renderDmg);['dmgC','dmgW','dmgD1','dmgD2','dmgQ','dmgHi','dmgNoSup','dmgNoR'].forEach(i=>$('#'+i).addEventListener('input',renderDmg));$('#printDmg').addEventListener('click',()=>window.print());
 $('#dmgBody').addEventListener('change',async e=>{const i=e.target.closest('.dmg-r');if(!i)return;try{await updateDoc(doc(fs,'materials',i.dataset.id),{reason:i.value.trim(),reasonBy:me,reasonAt:Date.now()});msg('انحفظ السبب')}catch(err){msg('تعذّر حفظ السبب: '+(err&&err.message||err),true)}});$('#printRep').addEventListener('click',()=>window.print());
 ['q','onlyBad'].forEach(i=>$('#'+i).addEventListener('input',renderLog));['allAdv','advF'].forEach(i=>$('#'+i).addEventListener('input',()=>{renderAdv();kpis();renderLog()}));
-function route(){const ok=['entry','log','rates','advs','rep'].concat(isAdmin?['users','dmg','aud']:[]);const v=ok.includes(location.hash.slice(1))?location.hash.slice(1):'entry';
+function route(){const ok=['entry','log','rates','advs','rep'].concat(isAdmin?['users','dmg','aud','alr']:[]);const v=ok.includes(location.hash.slice(1))?location.hash.slice(1):'entry';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
 addEventListener('hashchange',route);
 
@@ -932,7 +935,7 @@ onAuthStateChanged(auth,async u=>{
     myName=p.name||p.username}
   $('#login').hidden=true;
   $('#whoName').innerHTML='الداخل: <b>'+esc(myName)+'</b> · '+(isAdmin?'مسؤول':'مدخل بيانات')+' · <span style="font-size:12px">إصدار '+esc(APPV)+'</span>';
-  $('#ownerWrap').hidden=!isAdmin;$('#navUsers').hidden=!isAdmin;$('#navDmg').hidden=!isAdmin;$('#navAud').hidden=!isAdmin;
+  $('#ownerWrap').hidden=!isAdmin;$('#navUsers').hidden=!isAdmin;$('#navDmg').hidden=!isAdmin;$('#navAud').hidden=!isAdmin;$('#navAlr').hidden=!isAdmin;
   document.querySelectorAll('.adm').forEach(e=>e.hidden=!isAdmin);
   route();
   listen('trips',v=>{trips=v;if(isAdmin)setTimeout(restoreAppr,0)},'الرحلات');listen('advs',v=>advs=v,'السلف');listen('rates',v=>rates=v,'المناطق');listen('drivers',v=>xdrv=v,'السواق');
